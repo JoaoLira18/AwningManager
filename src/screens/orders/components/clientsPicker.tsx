@@ -1,6 +1,5 @@
 import { memo, useState } from "react";
 import styled from "styled-components/native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useModal } from "global/zustand/useModal";
 import { Search, AppText } from "@components/index";
@@ -15,10 +14,9 @@ export const ClientsPicker = memo(({ setClient }: ClientsPickerProps) => {
 
   const { hideModal } = useModal()
 
-  const insets = useSafeAreaInsets()
   const [search, setSearch] = useState("")
 
-  return <Container paddingBottom={insets.bottom}>
+  return <Container>
     <Line />
     <AppText tKey="select_client" size="xl" weight="bold" style={{ paddingVertical: 15, alignSelf: "center" }} />
     <Search search={search} placeholder={"search_clients"} setSearch={setSearch} style={{ marginBottom: 20 }} />
@@ -34,11 +32,10 @@ export const ClientsPicker = memo(({ setClient }: ClientsPickerProps) => {
   </Container>
 })
 
-const Container = styled.View<{ paddingBottom: number }>`
+const Container = styled.View`
     bottom: 0;
     width: 100%;
     height: 100%;
-    padding-bottom: ${({ paddingBottom }) => paddingBottom}px;
 `;
 
 const Line = styled.View`

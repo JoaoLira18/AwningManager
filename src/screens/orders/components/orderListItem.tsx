@@ -38,14 +38,14 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
             case OrderStatusEnum.WAITING_PAYMENT:
                 return colors.yellow
             default:
-                return colors.error
+                return colors.green
         }
     }
 
     const updateOrderStatus = (status: OrderStatusEnum) => {
         updateServiceOrder(item.id, { status })
             .then(() => {
-                setToast("success", "status_updated")
+                setStatus(status)
             })
             .catch(() => setToast("error", "status_not_updated"))
     }
@@ -58,8 +58,8 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
                     <ChooseOption
                         selected={status}
                         setItem={(item) => {
-                            status !== OrderStatusEnum.CONCLUDED && setStatus(item as OrderStatusEnum)
-                            updateOrderStatus(item as OrderStatusEnum)
+                            status !== OrderStatusEnum.CONCLUDED &&
+                                updateOrderStatus(item as OrderStatusEnum)
                         }}
                         title={"update_order_status"}
                         items={[

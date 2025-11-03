@@ -32,7 +32,7 @@ export const Configuration = () => {
           <Setting>
             <AppText
               size="md"
-              tKey="theme"
+              tKey="theme_text"
               values={{ "theme": isDark ? "light" : "dark" }}
             />
             <Row>
@@ -117,16 +117,14 @@ export const Configuration = () => {
 
 const Container = styled(SafeAreaView)`
   flex: 1;
-  padding: 0 10px;
+  padding: 10px;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
 const Header = styled.View`
-  padding: 16px;
-  flex-direction: row;
   align-items: center;
-  padding-bottom: 8px;
-  justify-content: space-between;
+  justify-content: center;
+  justify-content: center;
 `;
 
 const SettingTouchable = styled.TouchableOpacity`

@@ -1,12 +1,15 @@
 import React, { useState } from "react";
 import styled from "styled-components/native";
+import { Platform, ScrollView } from "react-native";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { Platform, KeyboardAvoidingView } from "react-native";
 
+import { Icon } from "@components/icon";
+import { useToast } from "global/zustand/useToast";
 import { StackParamList } from "../../navigation/types";
 import { StackScreenProps } from "@react-navigation/stack";
 import { auth } from "../../services/firebase/firebaseConfig";
-import { useToast } from "global/zustand/useToast";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 type AuthProps = StackScreenProps<StackParamList, "Auth">;
 
@@ -15,6 +18,7 @@ export const Auth = ({ navigation }: AuthProps) => {
   const { setToast } = useToast()
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [seePassword, setSeePassword] = useState(false);
 
   const handleLogin = () => {
     signInWithEmailAndPassword(auth, email, password)
@@ -23,7 +27,7 @@ export const Auth = ({ navigation }: AuthProps) => {
         navigation.replace('TabNavigator')
       })
       .catch((error) => {
-        setToast("error", "Could not login")
+        setToast("error", "incorrect_credentials")
         const errorCode = error.code;
         const errorMessage = error.message;
 
@@ -31,43 +35,55 @@ export const Auth = ({ navigation }: AuthProps) => {
   };
 
   return (
-    <Container behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <Container>
+      <KeyboardAwareScrollView
+        enableOnAndroid={true}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        <ScrollView contentContainerStyle={{ justifyContent: "center", flexGrow: 1 }}>
 
-      <Header>
-        <HeaderTitle>Login</HeaderTitle>
-      </Header>
+          <Header>
+            <HeaderTitle>Login</HeaderTitle>
+          </Header>
 
-      <InputContainer>
-        <Label>Email</Label>
-        <Input
-          placeholder="Enter your email"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </InputContainer>
+          <InputContainer>
+            <Label>Email</Label>
+            <Input
+              placeholder="Enter your email"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </InputContainer>
 
-      <InputContainer>
-        <Label>Password</Label>
-        <Input
-          placeholder="Enter your password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
-      </InputContainer>
+          <InputContainer>
+            <Label>Password</Label>
+            <Row>
+              <Input
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Enter your password"
+                secureTextEntry={seePassword ? false : true}
+              />
+              <TouchableSeePassword onPress={() => setSeePassword(!seePassword)}>
+                <Icon name={seePassword ? "eye" : "eye-invisible"} lib="antdesign" />
+              </TouchableSeePassword>
+            </Row>
+          </InputContainer>
 
-      <LoginButton onPress={handleLogin}>
-        <LoginButtonText>Login</LoginButtonText>
-      </LoginButton>
-
+          <LoginButton onPress={handleLogin}>
+            <LoginButtonText>Login</LoginButtonText>
+          </LoginButton>
+        </ScrollView>
+      </KeyboardAwareScrollView>
     </Container>
   );
 }
 
-const Container = styled(KeyboardAvoidingView)`
+const Container = styled(SafeAreaView)`
   flex: 1;
   padding: 20px;
   justify-content: center;
@@ -121,3 +137,15 @@ const LoginButtonText = styled.Text`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.onPrimary};
 `;
+
+const Row = styled.View`
+  width: 100%;
+  justify-content: center;
+`;
+
+const TouchableSeePassword = styled.TouchableOpacity`
+  padding: 5px;
+  margin-right: 5px;
+  position: absolute;
+  align-self: flex-end;
+`

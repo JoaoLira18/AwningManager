@@ -14,7 +14,7 @@ export const GoBack = () => {
 
 const BackButton = styled.TouchableOpacity`
   left: 0px;
-  padding: 7px;
+  padding: 10px;
   position: absolute;
   align-items: center;
   justify-content: center;

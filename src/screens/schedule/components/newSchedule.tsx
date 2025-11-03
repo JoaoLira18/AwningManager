@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import styled from "styled-components/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -7,12 +7,14 @@ import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/dat
 import { OrdersPicker } from "./ordersPicker";
 import { getAllUsers } from "../repositories";
 import { useModal } from "global/zustand/useModal";
+import { useToast } from "global/zustand/useToast";
 import { UserRoleEnum, UserType } from "global/zustand/useUserStore";
 import { OrdersSummaryType } from "@screens/orders/repositories/types";
 import { ClientSummaryType } from "@screens/clients/repositories/types";
 import { ClientsPicker } from "@screens/orders/components/clientsPicker";
 import { AppText, ChooseOption, GoBack, PickerButton } from "@components/index";
-import { useToast } from "global/zustand/useToast";
+import { Platform } from "react-native";
+import { formatDate } from "services/format/dateFormat";
 
 enum EventEnum {
     SERVICE = "service",
@@ -29,6 +31,7 @@ export const NewSchedule = () => {
     const { setToast } = useToast()
 
     const [date, setDate] = useState(new Date());
+    const [showCalendarAndroid, setShowCalendarAndroid] = useState(false)
     const [salesman, setSalesman] = useState<{ id: string, name: string }>()
     const [salesmanList, setSalesmanList] = useState<Omit<UserType, "email">[]>()
 
@@ -40,6 +43,7 @@ export const NewSchedule = () => {
     const [client, setClient] = useState<ClientSummaryType>()
 
     const onChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
+        Platform.OS === "android" && setShowCalendarAndroid(false)
         if (selectedDate) setDate(selectedDate);
     };
 
@@ -59,9 +63,9 @@ export const NewSchedule = () => {
             .catch((err) => console.log(err))
     }
 
-    useEffect(() => {
-        getAllSalesman()
-    }, [])
+    // useEffect(() => {
+    //     getAllSalesman()
+    // }, [])
 
     return <Container>
         <Header>
@@ -98,7 +102,7 @@ export const NewSchedule = () => {
                         />
                     </>
                     : event === EventEnum.VISIT &&
-                    <>
+                    <ContainerSecondary>
                         <AppText tKey="select_client" size="lg" weight="bold" style={{ paddingTop: 24, paddingBottom: 8 }} />
                         <PickerButton
                             text={client?.name ? client.name : "select_client"}
@@ -129,7 +133,7 @@ export const NewSchedule = () => {
                                 </SalesmanListWrapper>
                             )}
                         />
-                    </>
+                    </ContainerSecondary>
             }
 
             <AppText tKey="select_day_time" size="lg" weight="bold" style={{ paddingTop: 24, paddingBottom: 8 }} />
@@ -146,14 +150,28 @@ export const NewSchedule = () => {
             />
 
             <AppText tKey="select_date" size="lg" weight="bold" style={{ paddingTop: 24, paddingBottom: 8 }} />
-            <CalendarContainer>
-                <DateTimePicker
-                    value={date}
+            {
+                Platform.OS === "ios"
+                    ? <CalendarContainer>
+                        <DateTimePicker
+                            value={date}
+                            mode="date"
+                            display={"inline"}
+                            onChange={onChange}
+                        />
+                    </CalendarContainer>
+                    : <PickerButton text={formatDate(date)} onPress={() => setShowCalendarAndroid(true)} />
+            }
+
+            {
+                showCalendarAndroid && <DateTimePicker
                     mode="date"
-                    display={"inline"}
+                    value={date}
                     onChange={onChange}
+                    display={"calendar"}
+                    onTouchCancel={() => setShowCalendarAndroid(false)}
                 />
-            </CalendarContainer>
+            }
 
         </KeyboardAwareScrollView>
         <SubmitButton onPress={handleSubmit}>
@@ -208,4 +226,8 @@ const Line = styled.View`
   border-radius: 5px;
   align-self: center;
   background-color: ${({ theme }) => theme.colors.secondary};
+`;
+
+const ContainerSecondary = styled.View`
+    margin-left: 10px;
 `;

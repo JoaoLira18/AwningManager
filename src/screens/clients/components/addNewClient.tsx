@@ -141,21 +141,20 @@ export const AddClient = ({ navigation, route: { params: { oldClientInfo } } }: 
 
 const Container = styled(SafeAreaView)`
   flex: 1;
+  padding: 10px;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
 const Header = styled.View`
-  padding: 16px;
-  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
 `;
 
 const AllFieldsWrapper = styled.View`
   width: 100%;
   height: 70%;
   max-width: 480px;
-  padding: 12px 16px;
+  /* padding: 12px 16px; */
   margin: 20px 0 20px 0;
 `;
 

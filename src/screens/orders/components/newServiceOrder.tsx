@@ -214,7 +214,7 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
 
 const Container = styled(SafeAreaView)`
   flex: 1;
-  padding: 0 16px;
+  padding: 10px 16px 0 16px;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 

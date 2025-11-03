@@ -8,6 +8,7 @@ import { StackParamList } from "navigation/types";
 import { OrderType } from "../repositories/types";
 import { AppLoad, AppText, GoBack, Icon } from "@components/index";
 import { Linking } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type OrderDetailsRouteProp = RouteProp<StackParamList, "OrderDetails">;
 
@@ -182,8 +183,9 @@ export const OrderDetails = memo(({ route: { params: { id } } }: Props) => {
     );
 });
 
-const Container = styled.SafeAreaView`
+const Container = styled(SafeAreaView)`
   flex: 1;
+  padding: 10px 0;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
@@ -193,6 +195,7 @@ const ScrollView = styled.ScrollView`
 `;
 
 const Header = styled.View`
+  margin: 0 10px;
   flex-direction: row;
   align-items: center;
   margin-bottom: 10px;

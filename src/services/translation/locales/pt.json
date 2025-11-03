@@ -8,7 +8,6 @@
   "name": "Nome",
   "date": "Data",
   "type": "Tipo",
-  "theme": "Tema",
   "fixed": "Fixa",
   "price": "Preço",
   "save": "Salvar",
@@ -29,6 +28,7 @@
   "account": "Conta",
   "morning": "Manhã",
   "evening": "Noite",
+  "theme_text": "Tema",
   "client": "Cliente",
   "phone": "Telefone",
   "english": "Inglês",
@@ -113,9 +113,11 @@
   "awning_specification": "Especificações do Toldo",
   "select_awning_type": "Selecione o tipo de Toldo",
   "missing_information": "Esta faltando Informações",
+  "incorrect_credentials": "Email ou Senha incorreta",
   "update_order_status": "Atualize o Status da Ordem",
   "schedules_not_found": "Agendamentos nao encontrados",
   "order_not_created": "Não foi possivel criar a ordem",
   "select_client_order": "Selecione a Ordem do Cliente",
+  "status_not_updated": "O Status não pode ser Atualizado",
   "select_schedule_type": "Selecione o tipo de Agendamento"
 }

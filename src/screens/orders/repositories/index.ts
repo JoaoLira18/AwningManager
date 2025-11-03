@@ -27,7 +27,8 @@ const createServiceOrder = async ({ servicePrice, notes, file, images, client, a
 
         batch.set(doc(db, collectionSummaryName, newDocRef.id), {
             status,
-            createdAt: createdAt,
+            createdAt,
+            servicePrice,
             clientName: client.name,
             salesman: {
                 id: auth.currentUser?.uid,

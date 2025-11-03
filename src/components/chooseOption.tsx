@@ -1,7 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import styled from 'styled-components/native';
 import { useModal } from 'global/zustand/useModal';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from './appText';
 
@@ -14,10 +13,9 @@ interface ChooseOptionProps {
 
 export const ChooseOption = ({ title, items, selected, setItem }: ChooseOptionProps) => {
     const { hideModal } = useModal()
-    const insets = useSafeAreaInsets()
 
     return (
-        <Container paddingBottom={insets.bottom}>
+        <Container>
             <Line />
             <AppText tKey={title} size='xl' weight='bold' style={{ textAlign: "center", paddingVertical: 20 }} />
             <ScrollView>
@@ -39,11 +37,10 @@ export const ChooseOption = ({ title, items, selected, setItem }: ChooseOptionPr
     );
 }
 
-const Container = styled.View<{ paddingBottom: number }>`
+const Container = styled.View`
     bottom: 0;
     width: 100%;
     height: 100%;
-    padding-bottom: ${({ paddingBottom }) => paddingBottom}px;
 `;
 
 const Line = styled.View`

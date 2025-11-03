@@ -107,11 +107,11 @@ export const ClientDetails = memo(({ route: { params: { id } } }: Props) => {
 
 const Container = styled(SafeAreaView)`
   flex: 1;
+  padding-top: 10px;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
 const Header = styled.View`
-  flex-direction: row;
   align-items: center;
   margin-bottom: 10px;
   justify-content: center;
