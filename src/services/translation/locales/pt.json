@@ -102,6 +102,7 @@
   "select_date": "Selecione a Data da visita",
   "order_created": "Ordem criada com sucesso",
   "new_service_order": "Nova Ordem de Serviço",
+  "sales_over_time": "Vendas ao longo do Tempo",
   "client_updated": "O cliente será atualizado",
   "orders_not_found": "Orderns não encontrados",
   "select_day_time": "Selecione o periodo do Dia",

@@ -3,7 +3,14 @@ import { collection, getDocs, limit, orderBy, query, Timestamp, where } from "fi
 import { db } from "services/firebase/firebaseConfig";
 
 export const getAllOrders = async (): Promise<OrdersSummaryType[]> => {
-    const q = query(collection(db, "orders_summary"), orderBy("finishedAt"));
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const q = query(
+        collection(db, "orders_summary"),
+        where("finishedAt", ">=", Timestamp.fromDate(sixMonthsAgo)),
+        orderBy("finishedAt", "desc"),
+    );
     const snapshot = await getDocs(q);
 
     const orders = snapshot.docs.map((doc) => {

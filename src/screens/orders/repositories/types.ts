@@ -6,7 +6,7 @@ type OrderClientType = {
   phone: string;
 }
 
-type CreatedAtType = {
+type DateType = {
   seconds: number;
   nanoseconds: number;
 }
@@ -49,7 +49,7 @@ interface OrderType {
   servicePrice: string;
   status: OrderStatusEnum;
   client: OrderClientType;
-  createdAt: CreatedAtType;
+  createdAt: DateType;
   salesman: SalesmanOrderType;
   awnings?: AwningModuleType[];
 }
@@ -57,8 +57,10 @@ interface OrderType {
 interface OrdersSummaryType {
   id: string;
   clientName: string;
+  createdAt: DateType;
+  finishedAt: DateType;
+  servicePrice: string;
   status: OrderStatusEnum;
-  createdAt: CreatedAtType;
   salesman: SalesmanOrderType;
 }
 
