@@ -7,10 +7,26 @@ import { AppText } from "@components/appText";
 import { GoBack } from "../../components/backButton";
 import { useTheme } from "global/zustand/useTheme";
 import { useUserStore } from "global/zustand/useUserStore";
+import { getAuth, signOut } from "firebase/auth";
+import { StackParamList } from "navigation/types";
+import { StackScreenProps } from "@react-navigation/stack";
 
-export const Configuration = () => {
+type ConfigurationProps = StackScreenProps<StackParamList, "Configuration">;
+
+export const Configuration = ({ navigation }: ConfigurationProps) => {
   const { user } = useUserStore()
   const { setIsDark, isDark } = useTheme()
+
+  const logoutUser = async () => {
+    const auth = getAuth();
+
+    await signOut(auth).then(() => {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Auth" }],
+      });
+    })
+  }
 
   return (
     <Container>
@@ -108,7 +124,7 @@ export const Configuration = () => {
         </SettingTouchable>
       </ScrollView>
 
-      <LogoutButton>
+      <LogoutButton onPress={logoutUser}>
         <AppText tKey="logout" size="md" weight="bold" color="onPrimary" />
       </LogoutButton>
     </Container>

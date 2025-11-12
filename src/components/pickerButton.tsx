@@ -31,6 +31,6 @@ const Container = styled.TouchableOpacity`
 `;
 
 const IconWrapper = styled.View`
-    right: 15;
+    right: 15px;
     position: absolute;
 `;

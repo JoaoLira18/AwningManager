@@ -33,7 +33,8 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
 
     useEffect(() => {
         const unSub = listenOrders((orders) => {
-            setOrdersList(orders.reverse())
+            const filteredList = orders.filter((item) => item.salesman.name === user.name)
+            user.role === UserRoleEnum.ADMIN ? setOrdersList(orders.reverse()) : setOrdersList(filteredList.reverse())
         })
         return unSub
     }, [])

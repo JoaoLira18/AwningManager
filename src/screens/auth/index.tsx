@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import styled from "styled-components/native";
 import { Platform, ScrollView } from "react-native";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 
 import { Icon } from "@components/icon";
 import { useToast } from "global/zustand/useToast";
@@ -10,6 +10,8 @@ import { StackScreenProps } from "@react-navigation/stack";
 import { auth } from "../../services/firebase/firebaseConfig";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore";
+import { fetchUserData } from "@screens/splash/repositories";
 
 type AuthProps = StackScreenProps<StackParamList, "Auth">;
 
@@ -20,11 +22,38 @@ export const Auth = ({ navigation }: AuthProps) => {
   const [password, setPassword] = useState("");
   const [seePassword, setSeePassword] = useState(false);
 
+  const { setUser } = useUserStore()
+
+  const setUserRole = (role: string) => {
+    switch (role) {
+      case role = "admin":
+        return UserRoleEnum.ADMIN
+      case role = "salesman":
+        return UserRoleEnum.SALESMAN
+      default:
+        return UserRoleEnum.USER
+    }
+  }
+
   const handleLogin = () => {
     signInWithEmailAndPassword(auth, email, password)
-      .then((userCredential) => {
+      .then(async (userCredential) => {
         const user = userCredential.user;
-        navigation.replace('TabNavigator')
+        const userInfo = await fetchUserData(user.uid)
+        if (!auth.currentUser?.displayName) {
+          await updateProfile(user, {
+            displayName: userInfo?.name,
+          });
+        }
+        setUser({
+          name: userInfo?.name,
+          email: auth.currentUser?.email ?? "",
+          role: setUserRole(userInfo?.role ?? "")
+        })
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "TabNavigator" }],
+        });
       })
       .catch((error) => {
         setToast("error", "incorrect_credentials")

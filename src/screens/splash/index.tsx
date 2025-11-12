@@ -40,9 +40,15 @@ export const Splash = ({ navigation }: SplashProps) => {
                         email: auth.currentUser?.email ?? "",
                         role: setUserRole(userInfo?.role ?? "")
                     })
-                    navigation.replace("TabNavigator")
+                    navigation.reset({
+                        index: 0,
+                        routes: [{ name: "TabNavigator" }],
+                    });
                 }, 1000);
-            } else navigation.navigate("Auth")
+            } else navigation.reset({
+                index: 0,
+                routes: [{ name: "Auth" }],
+            });
         });
 
         return unsubscribe;

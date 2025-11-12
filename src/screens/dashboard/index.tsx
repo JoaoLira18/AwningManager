@@ -4,15 +4,14 @@ import { StackScreenProps } from "@react-navigation/stack";
 
 import { Icon } from "@components/icon";
 import { AppText } from "@components/appText";
-import { getAllOrders } from "./repositories";
+import { AppLoad } from "@components/appLoad";
 import { Dimensions, View } from "react-native";
 import { StackParamList } from "navigation/types";
-import { LineChart, PieChart } from "react-native-chart-kit";
+import { getOrdersWithTime } from "./repositories";
+import { useTheme } from "global/zustand/useTheme";
+import { LineChart, BarChart } from "react-native-chart-kit";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { OrdersSummaryType } from "@screens/orders/repositories/types";
-import { AppLoad } from "@components/appLoad";
-import { useTheme } from "global/zustand/useTheme";
-import { t } from "i18next";
 
 type DashboardProps = StackScreenProps<StackParamList, "Dashboard">;
 
@@ -25,10 +24,20 @@ type GraphicDataType = {
 export const Dashboard = ({ navigation }: DashboardProps) => {
   const { theme } = useTheme()
 
+  const [sellerData, setSellerData] = useState<{ name: string, total: number }[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [graphicData, setGraphicData] = useState<GraphicDataType[]>([])
 
   const screenWidth = Dimensions.get("window").width;
+
+  const salesmanData = {
+    labels: sellerData.map((item) => item.name),
+    datasets: [
+      {
+        data: sellerData.map((item) => item.total),
+      },
+    ],
+  };
 
   const data = {
     labels: graphicData.map((item) => item.date),
@@ -69,8 +78,44 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
     return totalByMonth
   }
 
-  const requestOrders = async () => {
-    await getAllOrders()
+  const formatSellerData = (orders: OrdersSummaryType[]) => {
+
+    const grouped = orders.reduce<Record<string, OrdersSummaryType[]>>((acc, order) => {
+      if (!acc[order.salesman.id]) {
+        acc[order.salesman.id] = [];
+      }
+      acc[order.salesman.id].push(order);
+      return acc;
+    }, {});
+
+    const sellerData = Object.values(grouped).map((ordersOfSeller) => {
+      const name = ordersOfSeller[0].salesman.name;
+      const total = ordersOfSeller.reduce(
+        (sum, order) => sum + Number(order.servicePrice),
+        0
+      );
+
+      return { name, total };
+    });
+
+    console.log(sellerData);
+    return sellerData;
+  };
+
+  const requestOrdersFromLastMonth = async () => {
+    await getOrdersWithTime(1)
+      .then((orders) => {
+        console.log(orders.map((order) => new Date(order.finishedAt.seconds * 1000)))
+        const sellerData = formatSellerData(orders)
+        setSellerData(sellerData)
+      })
+      .finally(() => {
+        setIsLoading(false)
+      })
+  }
+
+  const requestOrdersFromSixMonths = async () => {
+    await getOrdersWithTime(6)
       .then((orders) => {
         const data = formatGraphicData(orders)
         setGraphicData(data.reverse())
@@ -81,7 +126,8 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
   }
 
   useEffect(() => {
-    requestOrders()
+    requestOrdersFromSixMonths()
+    requestOrdersFromLastMonth()
   }, [])
 
   return (
@@ -96,13 +142,36 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
         {
           isLoading
             ? <AppLoad />
-            : <ContainerGraphic>
+            : <ContainerContent>
+              <BarChart
+                data={salesmanData}
+                width={screenWidth - 20}
+                height={220}
+                fromZero={true}
+                yAxisLabel=""
+                yAxisSuffix=""
+                showValuesOnTopOfBars={true}
+                chartConfig={{
+                  backgroundGradientFrom: theme.colors.background,
+                  backgroundGradientTo: theme.colors.background,
+                  decimalPlaces: 0,
+                  color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
+                  labelColor: () => theme.colors.secondary,
+                  propsForLabels: {
+                    fontSize: 12,
+                  },
+                }}
+                style={{
+                  borderRadius: 12,
+                  marginVertical: 8,
+                }}
+              />
               <LineChart
                 data={data}
                 height={220}
                 fromZero={true}
                 width={screenWidth - 20}
-                yLabelsOffset={5}
+                yLabelsOffset={2}
                 chartConfig={{
                   backgroundGradientFrom: theme.colors.background,
                   backgroundGradientTo: theme.colors.background,
@@ -117,7 +186,7 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
                 bezier
                 style={{ borderRadius: 12 }}
               />
-            </ContainerGraphic>
+            </ContainerContent>
         }
       </TitleContainer>
     </Container>
@@ -149,8 +218,8 @@ const TitleContainer = styled.View`
   justify-content: center;
 `;
 
-const ContainerGraphic = styled.View`
-    flex: 1;
-    padding: 10px;
-    background-color: ${({ theme }) => theme.colors.background};
+const ContainerContent = styled.View`
+  flex: 1;
+  padding: 10px;
+  background-color: ${({ theme }) => theme.colors.background};
 `;

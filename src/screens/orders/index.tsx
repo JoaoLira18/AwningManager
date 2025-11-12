@@ -3,10 +3,10 @@ import styled from "styled-components/native";
 import { StackScreenProps } from "@react-navigation/stack";
 
 import { StackParamList } from "navigation/types";
-import { FluctuantButton, Search } from "@components/index";
 import { OrdersList } from "./components/ordersList";
 import { OrdersSummaryType } from "./repositories/types";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { FluctuantButton, Search } from "@components/index";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type OrdersProps = StackScreenProps<StackParamList, "Orders">;
 
