@@ -1,12 +1,12 @@
 import React, { useEffect } from "react";
 import styled from "styled-components/native";
 
-import { onAuthStateChanged, updateProfile } from "firebase/auth";
+import { fetchUserData } from "./repositories";
 import { StackParamList } from "../../navigation/types";
 import { auth } from "services/firebase/firebaseConfig";
 import { StackScreenProps } from "@react-navigation/stack";
+import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore";
-import { fetchUserData } from "./repositories";
 
 type SplashProps = StackScreenProps<StackParamList, "Splash">;
 
@@ -36,6 +36,7 @@ export const Splash = ({ navigation }: SplashProps) => {
                         });
                     }
                     setUser({
+                        id: u.uid,
                         name: userInfo?.name,
                         email: auth.currentUser?.email ?? "",
                         role: setUserRole(userInfo?.role ?? "")

@@ -4,5 +4,9 @@
   "theme": {
     "dark": "Dark Mode",
     "light": "Light Mode"
-  }
+  },
+  "sales_commission": "Sales Commission",
+  "salesman": "Salesman",
+  "last_month_sales": "Last Month Sales",
+  "commission_10": "Commission (10%)"
 }

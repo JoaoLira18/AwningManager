@@ -1,26 +1,43 @@
-import React from "react";
 import { ScrollView } from "react-native";
 import styled from "styled-components/native";
+import React, { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppText } from "@components/appText";
-import { GoBack } from "../../components/backButton";
-import { useTheme } from "global/zustand/useTheme";
-import { useUserStore } from "global/zustand/useUserStore";
 import { getAuth, signOut } from "firebase/auth";
 import { StackParamList } from "navigation/types";
+import { useTheme } from "global/zustand/useTheme";
 import { StackScreenProps } from "@react-navigation/stack";
+import { AppLoad, SalesCommissionBox } from "@components/index";
+import { getOrdersWithTime } from "@screens/dashboard/repositories";
+import { formatSellerData } from "services/format/salesmanDataFormat";
+import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore";
 
 type ConfigurationProps = StackScreenProps<StackParamList, "Configuration">;
 
 export const Configuration = ({ navigation }: ConfigurationProps) => {
-  const { user } = useUserStore()
+  const { user, clearUser } = useUserStore()
   const { setIsDark, isDark } = useTheme()
+  const [isLoading, setIsLoading] = useState(true)
+  const [sellerData, setSellerData] = useState<{ id: String, name: string, total: number }[]>([])
+
+  const seller = sellerData[0] ?? null;
+  const isSalesman = user.role === UserRoleEnum.SALESMAN;
+
+  useEffect(() => {
+    if (isSalesman) {
+      requestOrdersFromLastMonth();
+    } else {
+      setSellerData([]);
+      setIsLoading(false);
+    }
+  }, [user.role]);
 
   const logoutUser = async () => {
     const auth = getAuth();
 
     await signOut(auth).then(() => {
+      clearUser()
       navigation.reset({
         index: 0,
         routes: [{ name: "Auth" }],
@@ -28,11 +45,24 @@ export const Configuration = ({ navigation }: ConfigurationProps) => {
     })
   }
 
+  const requestOrdersFromLastMonth = async () => {
+    try {
+      setIsLoading(true);
+      const orders = await getOrdersWithTime(1);
+      const formatted = formatSellerData(orders);
+      setSellerData(formatted);
+    } catch (error) {
+      console.error("Failed to load seller orders", error);
+      setSellerData([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <Container>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <Header>
-          <GoBack />
           <AppText
             size="lg"
             weight="bold"
@@ -122,6 +152,23 @@ export const Configuration = ({ navigation }: ConfigurationProps) => {
             />
           </Setting>
         </SettingTouchable>
+
+        {
+          isSalesman && isLoading
+            ? <AppLoad />
+            : seller
+              ? sellerData.map((item, index) => {
+                if (item.id === user.id) {
+                  return <SalesCommissionBox
+                    key={index}
+                    commissionPercent={10}
+                    totalSales={item.total}
+                    salesmanName={item.name}
+                  />
+                }
+              })
+              : <></>
+        }
       </ScrollView>
 
       <LogoutButton onPress={logoutUser}>

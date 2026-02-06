@@ -14,7 +14,7 @@ type AppTextProps = TextProps & {
     style?: TextStyle;
     weight?: FontWeight;
     translate?: boolean;
-    tKey: string | undefined;
+    tKey?: string | undefined;
     color?: keyof AppThemeType["colors"];
     values?: Record<string, string | number>;
 };
@@ -44,7 +44,7 @@ export const AppText = ({
             {
                 translate
                     ? t(tKey, values)
-                    : tKey
+                    : children
             }
         </StyledText>
     );

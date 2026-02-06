@@ -1,11 +1,11 @@
-import { memo, useEffect, useRef, useState } from "react";
 import styled from "styled-components/native";
 import { FlatList, RefreshControl } from "react-native";
+import { memo, useEffect, useRef, useState } from "react";
 
-import { ClientSummaryType } from "../repositories/types";
-import { listenClients, loadInitialClients, searchClientsByPrefix } from "../repositories";
 import { useTheme } from "global/zustand/useTheme";
+import { ClientSummaryType } from "../repositories/types";
 import { Empty, AppText, AppLoad } from "@components/index";
+import { listenClients, loadInitialClients, searchClientsByPrefix } from "../repositories";
 
 interface ClientsListProp {
     search: string,

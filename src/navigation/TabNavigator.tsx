@@ -3,14 +3,16 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Animated, StyleSheet, TouchableWithoutFeedback } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
-import { TabBarButtonProps, TabParamList } from "./types";
-import { Orders, Clients, Schedules, Dashboard } from "../screens";
 import { useTheme } from "global/zustand/useTheme";
+import { TabBarButtonProps, TabParamList } from "./types";
+import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore";
+import { Orders, Clients, Schedules, Dashboard, Configuration } from "../screens";
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
 export const TabNavigator = () => {
     const { theme } = useTheme()
+    const { user } = useUserStore()
 
     return (
         <Tab.Navigator
@@ -33,10 +35,14 @@ export const TabNavigator = () => {
                 },
             })}
         >
-            <Tab.Screen name="Dashboard" component={Dashboard} />
+            {
+                user.role === UserRoleEnum.ADMIN &&
+                <Tab.Screen name="Dashboard" component={Dashboard} />
+            }
             <Tab.Screen name="Clients" component={Clients} />
             <Tab.Screen name="Orders" component={Orders} />
             <Tab.Screen name="Schedules" component={Schedules} />
+            <Tab.Screen name="Configuration" component={Configuration} />
         </Tab.Navigator>
     );
 }
@@ -61,6 +67,8 @@ const TabBarButton = ({ onPress, focused, routeName }: TabBarButtonProps) => {
                 return focused ? "newspaper" : "newspaper-outline";
             case "Schedules":
                 return focused ? "calendar" : "calendar-outline";
+            case "Configuration":
+                return focused ? "settings" : "settings-outline";
             default:
                 return focused ? "grid" : "grid-outline";
         }

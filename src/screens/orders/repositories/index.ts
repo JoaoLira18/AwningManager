@@ -86,7 +86,7 @@ const getListLimit = 20
 let lastVisibleOrder: any = null;
 
 const loadInitialOrders = async (): Promise<OrdersSummaryType[]> => {
-    const q = query(collection(db, collectionSummaryName), orderBy("createdAt"), limit(getListLimit));
+    const q = query(collection(db, collectionSummaryName), orderBy("createdAt")); // limit(getListLimit)
     const snapshot = await getDocs(q);
 
     const orders = snapshot.docs.map((doc) => {

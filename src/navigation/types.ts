@@ -6,6 +6,7 @@ type TabParamList = {
     Clients: undefined;
     Schedules: undefined;
     Dashboard: undefined;
+    Configuration: undefined;
 };
 
 type StackParamList = {

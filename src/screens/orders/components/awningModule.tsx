@@ -6,6 +6,7 @@ import styled from "styled-components/native";
 import { AwningModuleType } from "../types";
 
 enum AwningEnum {
+    REFORM = "reform",
     CANVAS = "canvas",
     CURTAIN = "curtain",
     POLYCARBONATE = "polycarbonate",
@@ -59,10 +60,10 @@ export const AwningModule = ({ data, onChange }: AwningModuleProps) => {
                 <Icon name="alert-circle" lib="feather" size={14} />
             </TitleRow>
             <PickerButton
-                text={awningType.firstParam ? awningType.firstParam : "select_awning_type"}
+                text={awningType.firstParam ? awningType.firstParam : "select_service_type"}
                 onPress={() => showModal(
                     <ChooseOption
-                        title="select_awning_type"
+                        title="select_service_type"
                         selected={awningType.firstParam}
                         setItem={(val: string) => onChange({
                             awningType: {
@@ -71,7 +72,7 @@ export const AwningModule = ({ data, onChange }: AwningModuleProps) => {
                                 thirdParam: ""
                             }
                         })}
-                        items={[AwningEnum.CANVAS, AwningEnum.CURTAIN, AwningEnum.POLYCARBONATE, AwningEnum.SHADING_SCREEN]}
+                        items={[AwningEnum.REFORM, AwningEnum.CANVAS, AwningEnum.CURTAIN, AwningEnum.POLYCARBONATE, AwningEnum.SHADING_SCREEN]}
                     />
                 )}
             />

@@ -3,8 +3,8 @@ import { create } from "zustand";
 export type UserType = {
     id: string;
     name: string;
-    role: string;
     email: string;
+    role: UserRoleEnum;
 };
 
 type UserState = {

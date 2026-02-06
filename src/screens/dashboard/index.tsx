@@ -2,15 +2,17 @@ import React, { useEffect, useState } from "react";
 import styled from "styled-components/native";
 import { StackScreenProps } from "@react-navigation/stack";
 
-import { Icon } from "@components/icon";
+import { t } from "i18next";
 import { AppText } from "@components/appText";
 import { AppLoad } from "@components/appLoad";
-import { Dimensions, View } from "react-native";
+import { Dimensions, ScrollView, View } from "react-native";
 import { StackParamList } from "navigation/types";
 import { getOrdersWithTime } from "./repositories";
 import { useTheme } from "global/zustand/useTheme";
 import { LineChart, BarChart } from "react-native-chart-kit";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SalesCommissionBox } from "@components/salesCommissionBox";
+import { formatSellerData } from "services/format/salesmanDataFormat";
 import { OrdersSummaryType } from "@screens/orders/repositories/types";
 
 type DashboardProps = StackScreenProps<StackParamList, "Dashboard">;
@@ -24,9 +26,9 @@ type GraphicDataType = {
 export const Dashboard = ({ navigation }: DashboardProps) => {
   const { theme } = useTheme()
 
-  const [sellerData, setSellerData] = useState<{ name: string, total: number }[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [graphicData, setGraphicData] = useState<GraphicDataType[]>([])
+  const [sellerData, setSellerData] = useState<{ name: string, total: number }[]>([])
 
   const screenWidth = Dimensions.get("window").width;
 
@@ -48,7 +50,6 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
         strokeWidth: 2,
       },
     ],
-    legend: ["sales_over_time"],
   };
 
   const formatDateFromSeconds = (seconds: number): string => {
@@ -78,34 +79,10 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
     return totalByMonth
   }
 
-  const formatSellerData = (orders: OrdersSummaryType[]) => {
-
-    const grouped = orders.reduce<Record<string, OrdersSummaryType[]>>((acc, order) => {
-      if (!acc[order.salesman.id]) {
-        acc[order.salesman.id] = [];
-      }
-      acc[order.salesman.id].push(order);
-      return acc;
-    }, {});
-
-    const sellerData = Object.values(grouped).map((ordersOfSeller) => {
-      const name = ordersOfSeller[0].salesman.name;
-      const total = ordersOfSeller.reduce(
-        (sum, order) => sum + Number(order.servicePrice),
-        0
-      );
-
-      return { name, total };
-    });
-
-    console.log(sellerData);
-    return sellerData;
-  };
-
   const requestOrdersFromLastMonth = async () => {
     await getOrdersWithTime(1)
       .then((orders) => {
-        console.log(orders.map((order) => new Date(order.finishedAt.seconds * 1000)))
+        // console.log(orders.map((item) => new Date(item.finishedAt.seconds * 1000)))
         const sellerData = formatSellerData(orders)
         setSellerData(sellerData)
       })
@@ -126,69 +103,83 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
   }
 
   useEffect(() => {
+    console.log(sellerData)
     requestOrdersFromSixMonths()
     requestOrdersFromLastMonth()
   }, [])
 
   return (
     <Container>
-      <Header>
-        <Touchable onPress={() => navigation.navigate("Configuration")}>
-          <Icon name="settings" lib="ionicons" size={25} />
-        </Touchable>
-      </Header>
-      <TitleContainer>
+      <ScrollView>
+        <TitleContainer>
+          {
+            isLoading
+              ? <AppLoad />
+              : <ContainerContent>
+                {
+                  sellerData.map((salesman, index) =>
+                    <SalesCommissionBox
+                      key={index}
+                      commissionPercent={10}
+                      totalSales={salesman.total}
+                      salesmanName={salesman.name}
+                    />
+                  )
+                }
 
-        {
-          isLoading
-            ? <AppLoad />
-            : <ContainerContent>
-              <BarChart
-                data={salesmanData}
-                width={screenWidth - 20}
-                height={220}
-                fromZero={true}
-                yAxisLabel=""
-                yAxisSuffix=""
-                showValuesOnTopOfBars={true}
-                chartConfig={{
-                  backgroundGradientFrom: theme.colors.background,
-                  backgroundGradientTo: theme.colors.background,
-                  decimalPlaces: 0,
-                  color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
-                  labelColor: () => theme.colors.secondary,
-                  propsForLabels: {
-                    fontSize: 12,
-                  },
-                }}
-                style={{
-                  borderRadius: 12,
-                  marginVertical: 8,
-                }}
-              />
-              <LineChart
-                data={data}
-                height={220}
-                fromZero={true}
-                width={screenWidth - 20}
-                yLabelsOffset={2}
-                chartConfig={{
-                  backgroundGradientFrom: theme.colors.background,
-                  backgroundGradientTo: theme.colors.background,
-                  color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
-                  labelColor: () => theme.colors.secondary,
-                  propsForDots: {
-                    r: "5",
-                    strokeWidth: "2",
-                    stroke: theme.colors.white,
-                  },
-                }}
-                bezier
-                style={{ borderRadius: 12 }}
-              />
-            </ContainerContent>
-        }
-      </TitleContainer>
+                <LegendContainer>
+                  <AppText size="sm" color={"secondary"} tKey={"sales_by_salesman"} />
+                </LegendContainer>
+                <BarChart
+                  data={salesmanData}
+                  width={screenWidth - 20}
+                  height={220}
+                  fromZero={true}
+                  yAxisLabel=""
+                  yAxisSuffix=""
+                  showValuesOnTopOfBars={true}
+                  chartConfig={{
+                    backgroundGradientFrom: theme.colors.background,
+                    backgroundGradientTo: theme.colors.background,
+                    decimalPlaces: 0,
+                    color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
+                    labelColor: () => theme.colors.secondary,
+                    propsForLabels: {
+                      fontSize: 12,
+                    },
+                  }}
+                  style={{
+                    borderRadius: 12,
+                    marginVertical: 8,
+                  }}
+                />
+                <LegendContainer>
+                  <AppText size="sm" color={"secondary"} tKey={"sales_over_time"} />
+                </LegendContainer>
+                <LineChart
+                  data={data}
+                  height={220}
+                  fromZero={true}
+                  width={screenWidth - 20}
+                  yLabelsOffset={2}
+                  chartConfig={{
+                    backgroundGradientFrom: theme.colors.background,
+                    backgroundGradientTo: theme.colors.background,
+                    color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
+                    labelColor: () => theme.colors.secondary,
+                    propsForDots: {
+                      r: "5",
+                      strokeWidth: "2",
+                      stroke: theme.colors.white,
+                    },
+                  }}
+                  bezier
+                  style={{ borderRadius: 12 }}
+                />
+              </ContainerContent>
+          }
+        </TitleContainer>
+      </ScrollView>
     </Container>
   );
 }
@@ -199,17 +190,6 @@ const Container = styled(SafeAreaView)`
     justify-content: flex-start;
     background-color: ${({ theme }) => theme.colors.background};
 `;
-
-const Header = styled.View`
-  width: 100%;
-  padding: 16px;
-  flex-direction: row;
-  align-items: center;
-  padding-bottom: 8px;
-  justify-content: flex-end;
-`;
-
-const Touchable = styled.TouchableOpacity``;
 
 const TitleContainer = styled.View`
   flex: 1;
@@ -222,4 +202,10 @@ const ContainerContent = styled.View`
   flex: 1;
   padding: 10px;
   background-color: ${({ theme }) => theme.colors.background};
+`;
+
+const LegendContainer = styled.View`
+  align-items: center;
+  padding: 10px;
+  /* margin-bottom: 10px; */
 `;
