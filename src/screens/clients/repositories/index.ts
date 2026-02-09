@@ -1,5 +1,5 @@
 import { auth, db } from "../../../services/firebase/firebaseConfig";
-import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, getDocs, query, orderBy, limit, startAfter, writeBatch, getDoc, where } from "firebase/firestore";
+import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, getDocs, query, orderBy, limit, startAfter, writeBatch, getDoc, where, QueryDocumentSnapshot } from "firebase/firestore";
 
 import { ClientType, AddClientProp, ClientSummaryType } from "./types";
 import { getDocData } from "services/firebase/helper";
@@ -53,11 +53,16 @@ const getClientById = async (clientId: string): Promise<ClientType> => {
 }
 
 const listLimit = 20
-let lastVisibleClient: any = null;
+let lastVisibleClient: QueryDocumentSnapshot | null = null;
 
 const loadInitialClients = async (): Promise<ClientSummaryType[]> => {
-    const q = query(collection(db, collectionSummaryName), orderBy("createdAt"), limit(listLimit));
+    const q = query(collection(db, collectionSummaryName), orderBy("createdAt", "desc"), limit(listLimit));
     const snapshot = await getDocs(q);
+
+    lastVisibleClient =
+        snapshot.docs.length > 0
+            ? snapshot.docs[snapshot.docs.length - 1]
+            : null;
 
     const clients = snapshot.docs.map((doc) => {
         const data = doc.data() as Omit<ClientSummaryType, "id">;
@@ -67,10 +72,31 @@ const loadInitialClients = async (): Promise<ClientSummaryType[]> => {
         };
     });
 
-    lastVisibleClient = snapshot.docs[snapshot.docs.length - 1];
-
     return clients;
 }
+
+export const loadMoreClients = async (): Promise<ClientSummaryType[]> => {
+    if (!lastVisibleClient) return [];
+
+    const q = query(
+        collection(db, collectionSummaryName),
+        orderBy("createdAt", "desc"),
+        startAfter(lastVisibleClient),
+        limit(listLimit)
+    );
+
+    const snapshot = await getDocs(q);
+
+    lastVisibleClient =
+        snapshot.docs.length > 0
+            ? snapshot.docs[snapshot.docs.length - 1]
+            : lastVisibleClient;
+
+    return snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...(doc.data() as Omit<ClientSummaryType, "id">),
+    }));
+};
 
 const searchClientsByPrefix = async (prefix: string): Promise<ClientSummaryType[]> => {
     const usersRef = collection(db, collectionSummaryName);

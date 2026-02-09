@@ -41,7 +41,7 @@ export const TabNavigator = () => {
             }
             <Tab.Screen name="Clients" component={Clients} />
             <Tab.Screen name="Orders" component={Orders} />
-            <Tab.Screen name="Schedules" component={Schedules} />
+            {/* <Tab.Screen name="Schedules" component={Schedules} /> */}
             <Tab.Screen name="Configuration" component={Configuration} />
         </Tab.Navigator>
     );

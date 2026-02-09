@@ -1,11 +1,11 @@
 import styled from "styled-components/native";
-import { FlatList, RefreshControl } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl } from "react-native";
 import { memo, useEffect, useRef, useState } from "react";
 
 import { useTheme } from "global/zustand/useTheme";
 import { ClientSummaryType } from "../repositories/types";
 import { Empty, AppText, AppLoad } from "@components/index";
-import { listenClients, loadInitialClients, searchClientsByPrefix } from "../repositories";
+import { listenClients, loadInitialClients, loadMoreClients, searchClientsByPrefix } from "../repositories";
 
 interface ClientsListProp {
     search: string,
@@ -14,62 +14,86 @@ interface ClientsListProp {
     onPress: (val: ClientSummaryType) => void
 }
 
+const listLimit = 20
+
 export const ClientsList = memo(({ showViewButton = true, showRefreshControl = true, onPress, search }: ClientsListProp) => {
-    const { theme } = useTheme()
-    const [loading, setLoading] = useState(true)
+    const { theme } = useTheme();
+    const [loading, setLoading] = useState(true);
+    const [hasMore, setHasMore] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [clientsList, setClientsList] = useState<ClientSummaryType[] | []>([]);
 
     const searchTimeout = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
-        const unSub = listenClients((clients) => {
-            setClientsList(clients);
-        });
-        return () => unSub();
-    }, []);
-
-    useEffect(() => {
         if (searchTimeout.current) clearTimeout(searchTimeout.current);
 
         searchTimeout.current = setTimeout(() => {
-            if (search.trim() === "") {
-                getClients(false)
+            if (!search.trim()) {
+                getClients()
             } else {
-                searchClient()
+                searchClientsByPrefix(search)
+                    .then(setClientsList)
+                    .catch((err) => console.log("Couldn't find the user, error: " + err))
             }
         }, 400);
     }, [search]);
 
-    const searchClient = () => {
-        searchClientsByPrefix(search)
-            .then((clients) => setClientsList(clients))
-            .catch((err) => console.log("Couldn't find the user, error: " + err))
-    }
-
     const onRefresh = () => {
         setRefreshing(true);
-        getClients(false)
+        getClients()
     };
 
-    const getClients = (load: boolean = true) => {
-        load && setLoading(true)
-        loadInitialClients()
-            .then((data) => {
-                setClientsList(data)
-            })
-            .catch((err) => console.log("Error getting the clients: " + err))
-            .finally(() => {
-                setRefreshing(false);
-                setLoading(false);
-            })
-    }
+    const getClients = async () => {
+        setLoading(true);
+        setHasMore(true);
+
+        try {
+            const data = await loadInitialClients();
+            setClientsList(data);
+
+            if (data.length < listLimit) {
+                setHasMore(false);
+            }
+        } catch (err) {
+            console.log("Error getting clients:", err);
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
+    };
+
+    const loadMore = async () => {
+        if (loadingMore || search.trim() || !hasMore) return;
+
+        setLoadingMore(true);
+
+        try {
+            const data = await loadMoreClients();
+
+            if (data.length === 0) {
+                setHasMore(false);
+                return;
+            }
+
+            setClientsList(prev => [...prev, ...data]);
+
+            if (data.length < listLimit) {
+                setHasMore(false);
+            }
+        } catch (err) {
+            console.log("Error loading more clients:", err);
+        } finally {
+            setLoadingMore(false);
+        }
+    };
 
     return loading
         ? <AppLoad />
         : <FlatList
             data={clientsList}
-            keyExtractor={(item) => item.phone}
+            keyExtractor={(_, index) => index.toString()}
             renderItem={({ item }) => {
                 return <ClientRow onPress={() => onPress(item)}>
                     <ClientInfo>
@@ -83,6 +107,8 @@ export const ClientsList = memo(({ showViewButton = true, showRefreshControl = t
                     }
                 </ClientRow>
             }}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.4}
             refreshControl={
                 showRefreshControl
                     ? <RefreshControl
@@ -94,6 +120,9 @@ export const ClientsList = memo(({ showViewButton = true, showRefreshControl = t
                     : undefined
             }
             showsVerticalScrollIndicator={false}
+            ListFooterComponent={
+                loadingMore ? <ActivityIndicator color={'gray'} /> : null
+            }
             ListEmptyComponent={
                 <Empty emptyText="clients_not_found" />
             }

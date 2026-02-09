@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { db, storage, auth } from "../../../services/firebase/firebaseConfig";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
-import { collection, doc, getDocs, query, orderBy, limit, startAfter, writeBatch, where, onSnapshot, updateDoc } from "firebase/firestore";
+import { collection, doc, getDocs, query, orderBy, limit, startAfter, writeBatch, where, onSnapshot, updateDoc, QueryDocumentSnapshot } from "firebase/firestore";
 
 import { getDocData } from "services/firebase/helper";
 import { CreateServiceOrder, DocumentType, ImageInfoType, OrdersSummaryType, OrderType } from "./types";
@@ -82,11 +82,11 @@ const updateServiceOrder = async (id: string, data: Partial<CreateServiceOrder>)
     await batch.commit();
 }
 
-const getListLimit = 20
-let lastVisibleOrder: any = null;
+const listLimit = 20
+let lastVisibleOrder: QueryDocumentSnapshot | null = null;
 
 const loadInitialOrders = async (): Promise<OrdersSummaryType[]> => {
-    const q = query(collection(db, collectionSummaryName), orderBy("createdAt")); // limit(getListLimit)
+    const q = query(collection(db, collectionSummaryName), orderBy("createdAt", "desc"), limit(listLimit));
     const snapshot = await getDocs(q);
 
     const orders = snapshot.docs.map((doc) => {
@@ -102,23 +102,28 @@ const loadInitialOrders = async (): Promise<OrdersSummaryType[]> => {
     return orders;
 }
 
-const loadNextOrders = async () => {
+const loadMoreOrders = async (): Promise<OrdersSummaryType[]> => {
+    if (!lastVisibleOrder) return [];
+
     const q = query(
-        collection(db, collectionName),
-        orderBy("createdAt"),
+        collection(db, collectionSummaryName),
+        orderBy("createdAt", "desc"),
         startAfter(lastVisibleOrder),
-        limit(getListLimit)
+        limit(listLimit)
     );
 
     const snapshot = await getDocs(q);
 
-    lastVisibleOrder = snapshot.docs[snapshot.docs.length - 1];
+    lastVisibleOrder =
+        snapshot.docs.length > 0
+            ? snapshot.docs[snapshot.docs.length - 1]
+            : lastVisibleOrder;
 
-    return snapshot.docs.map((doc) => ({
+    return snapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data(),
+        ...(doc.data() as Omit<OrdersSummaryType, "id">),
     }));
-}
+};
 
 const searchOrdersByPrefix = async (prefix: string): Promise<OrdersSummaryType[]> => {
     const usersRef = collection(db, collectionSummaryName);
@@ -271,7 +276,7 @@ export {
     pickDocument,
     getOrderById,
     listenOrders,
-    loadNextOrders,
+    loadMoreOrders,
     loadInitialOrders,
     createServiceOrder,
     updateServiceOrder,

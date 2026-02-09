@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react"
-import { FlatList, RefreshControl } from "react-native"
+import { ActivityIndicator, FlatList, RefreshControl } from "react-native"
 
 import { OrderListItem } from "./orderListItem"
 import { AppLoad, Empty } from "@components/index"
 import { useTheme } from "global/zustand/useTheme"
 import { OrdersSummaryType } from "../repositories/types"
 import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore"
-import { listenOrders, loadInitialOrders, searchOrdersByPrefix } from "../repositories"
+import { listenOrders, loadInitialOrders, loadMoreOrders, searchOrdersByPrefix } from "../repositories"
 
 interface OrdersListType {
     search: string
@@ -15,58 +15,84 @@ interface OrdersListType {
     onPress: (val: OrdersSummaryType) => void
 }
 
+const listLimit = 20
+
 export const OrdersList = ({ onPress, search, showRefreshControl = true, showViewButton = true }: OrdersListType) => {
 
-    const { theme } = useTheme()
-    const { user } = useUserStore()
+    const { theme } = useTheme();
+    const { user } = useUserStore();
 
-    const [loading, setLoading] = useState(true)
+    const [hasMore, setHasMore] = useState(true);
+    const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [ordersList, setOrdersList] = useState<OrdersSummaryType[] | []>([]);
 
-    const onRefresh = () => {
-        setRefreshing(true);
-        getOrders(false)
-    };
-
     const searchTimeout = useRef<NodeJS.Timeout | null>(null);
-
-    useEffect(() => {
-        const unSub = listenOrders((orders) => {
-            const filteredList = orders.filter((item) => item.salesman.name === user.name)
-            user.role === UserRoleEnum.ADMIN ? setOrdersList(orders.reverse()) : setOrdersList(filteredList.reverse())
-        })
-        return unSub
-    }, [])
 
     useEffect(() => {
         if (searchTimeout.current) clearTimeout(searchTimeout.current);
 
         searchTimeout.current = setTimeout(() => {
-            if (search.trim() === "") {
-                getOrders(false)
+            if (!search.trim()) {
+                getOrders()
             } else {
-                searchOrders()
+                searchOrdersByPrefix(search)
+                    .then((orders) => setOrdersList(orders))
+                    .catch((err) => console.log("Couldn't find the client, error: " + err))
             }
         }, 400);
     }, [search]);
 
-    const searchOrders = () => {
-        searchOrdersByPrefix(search)
-            .then((orders) => setOrdersList(orders))
-            .catch((err) => console.log("Couldn't find the client, error: " + err))
+    const onRefresh = () => {
+        setRefreshing(true);
+        getOrders()
+    };
+
+    const getOrders = async () => {
+        setLoading(true);
+        setHasMore(true);
+
+        try {
+            const data = await loadInitialOrders();
+            const filteredList = data.filter((item) => item.salesman.name === user.name)
+            user.role === UserRoleEnum.ADMIN ? setOrdersList(data) : setOrdersList(filteredList)
+
+            if (filteredList.length < listLimit) {
+                setHasMore(false);
+            }
+        } catch (error) {
+            console.log("Error getting orders:", error);
+        } finally {
+            setLoading(false);
+            setRefreshing(false);
+        }
     }
 
-    const getOrders = (load: boolean = true) => {
-        load && setLoading(true)
-        loadInitialOrders()
-            .then((data) => {
-                const filteredList = data.filter((item) => item.salesman.name === user.name)
-                user.role === UserRoleEnum.ADMIN ? setOrdersList(data.reverse()) : setOrdersList(filteredList.reverse())
-            })
-            .catch((err) => console.log("Error getting the clients"))
-            .finally(() => { setRefreshing(false), setLoading(false) })
-    }
+    const loadMore = async () => {
+        if (loadingMore || search.trim() || !hasMore) return;
+
+        setLoadingMore(true);
+
+        try {
+            const data = await loadMoreOrders();
+
+            if (data.length === 0) {
+                setHasMore(false);
+                return;
+            }
+
+            setOrdersList(prev => [...prev, ...data]);
+
+            if (data.length < listLimit) {
+                setHasMore(false);
+            }
+        } catch (err) {
+            console.log("Error loading more orders:", err);
+        } finally {
+            setLoadingMore(false);
+        }
+    };
 
     return loading
         ? <AppLoad />
@@ -81,9 +107,14 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
                     showViewButton={showViewButton}
                 />
             )}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.4}
             contentContainerStyle={{ paddingBottom: 60 }}
             ListEmptyComponent={
                 <Empty emptyText="orders_not_found" />
+            }
+            ListFooterComponent={
+                loadingMore ? <ActivityIndicator color={'gray'} /> : null
             }
             refreshControl={
                 showRefreshControl
