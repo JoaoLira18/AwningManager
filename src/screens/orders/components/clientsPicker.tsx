@@ -3,8 +3,8 @@ import styled from "styled-components/native";
 
 import { useModal } from "global/zustand/useModal";
 import { Search, AppText } from "@components/index";
-import { ClientSummaryType } from "@screens/clients/repositories/types";
 import { ClientsList } from "@screens/clients/components/clientsList";
+import { ClientSummaryType } from "@screens/clients/repositories/types";
 
 interface ClientsPickerProps {
   setClient: (client: ClientSummaryType) => void
@@ -33,7 +33,6 @@ export const ClientsPicker = memo(({ setClient }: ClientsPickerProps) => {
 })
 
 const Container = styled.View`
-    bottom: 0;
     width: 100%;
     height: 100%;
 `;

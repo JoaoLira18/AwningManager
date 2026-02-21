@@ -2,17 +2,19 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { db, storage, auth } from "../../../services/firebase/firebaseConfig";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
-import { collection, doc, getDocs, query, orderBy, limit, startAfter, writeBatch, where, onSnapshot, updateDoc, QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, doc, getDocs, query, orderBy, limit, startAfter, writeBatch, where, onSnapshot, QueryDocumentSnapshot, QueryConstraint } from "firebase/firestore";
 
 import { getDocData } from "services/firebase/helper";
-import { CreateServiceOrder, DocumentType, ImageInfoType, OrdersSummaryType, OrderType } from "./types";
-import { OrderStatusEnum } from "../types";
+import { OrderStatusEnum, OrderStatusFilterEnum } from "../types";
+import { CreateServiceOrder, DocumentType, ImageInfoType, OrdersSummaryType, OrderType, SalesmanOrderType, UserType } from "./types";
 
 const collectionName = "orders"
 const collectionSummaryName = "orders_summary"
 
-const createServiceOrder = async ({ servicePrice, notes, file, images, client, awnings, status }: CreateServiceOrder) => {
+const createServiceOrder = async ({ servicePrice, notes, file, images, client, awnings, status, salesman }: CreateServiceOrder) => {
     const createdAt = new Date()
+
+    console.log(salesman)
 
     const newDocRef = doc(collection(db, collectionName));
 
@@ -31,8 +33,8 @@ const createServiceOrder = async ({ servicePrice, notes, file, images, client, a
             servicePrice,
             clientName: client.name,
             salesman: {
-                id: auth.currentUser?.uid,
-                name: auth.currentUser?.displayName,
+                id: salesman ? salesman.id : auth.currentUser?.uid,
+                name: salesman ? salesman.name : auth.currentUser?.displayName,
             },
         });
 
@@ -44,10 +46,13 @@ const createServiceOrder = async ({ servicePrice, notes, file, images, client, a
             createdAt,
             servicePrice,
             file: DocumentFile || null,
-            imagesUrl: imageFile.filesUrl || null,
+            imagesUrl: {
+                urls: imageFile.filesUrl || null,
+                paths: imageFile.paths || null
+            },
             salesman: {
-                id: auth.currentUser?.uid,
-                name: auth.currentUser?.displayName,
+                id: salesman ? salesman.id : auth.currentUser?.uid,
+                name: salesman ? salesman.name : auth.currentUser?.displayName,
             },
         });
 
@@ -64,29 +69,61 @@ const createServiceOrder = async ({ servicePrice, notes, file, images, client, a
     }
 }
 
-const getOrderById = async (clientId: string): Promise<OrderType> => {
-    const order = getDocData<OrderType>(collectionName, clientId)
+const getOrderById = async (orderId: string): Promise<OrderType> => {
+    const order = getDocData<OrderType>(collectionName, orderId)
     return order
 }
 
-const updateServiceOrder = async (id: string, data: Partial<CreateServiceOrder>) => {
-    const batch = writeBatch(db);
+const getUsers = async (): Promise<UserType[]> => {
+    const querySnapshot = await getDocs(collection(db, "users"));
 
-    batch.update(doc(db, collectionSummaryName, id), {
-        status: data.status,
-        ...(data.status === OrderStatusEnum.CONCLUDED && { finishedAt: new Date() }),
+    const users = querySnapshot.docs.map((doc) => {
+        const data = doc.data() as Omit<UserType, "id">;
+        return {
+            id: doc.id,
+            ...data,
+        };
     });
 
-    batch.update(doc(db, collectionName, id), data as CreateServiceOrder);
+    return users;
+};
+
+const updateServiceOrder = async (
+    id: string,
+    data: Partial<CreateServiceOrder>
+) => {
+    const batch = writeBatch(db);
+
+    const summaryRef = doc(db, collectionSummaryName, id);
+    const fullRef = doc(db, collectionName, id);
+
+    const updateData: Partial<CreateServiceOrder> = { ...data };
+
+    if (data.status === OrderStatusEnum.CONCLUDED) {
+        updateData.finishedAt = new Date();
+    }
+
+    batch.update(summaryRef, updateData);
+
+    batch.update(fullRef, updateData);
 
     await batch.commit();
-}
+};
 
 const listLimit = 20
 let lastVisibleOrder: QueryDocumentSnapshot | null = null;
 
-const loadInitialOrders = async (): Promise<OrdersSummaryType[]> => {
-    const q = query(collection(db, collectionSummaryName), orderBy("createdAt", "desc"), limit(listLimit));
+const loadInitialOrders = async (status?: OrderStatusFilterEnum | undefined): Promise<OrdersSummaryType[]> => {
+    const constraints: QueryConstraint[] = []
+
+    if (status && status !== OrderStatusFilterEnum.ALL) {
+        constraints.push(where("status", "==", status))
+    }
+
+    constraints.push(orderBy("createdAt", "desc"))
+    constraints.push(limit(listLimit))
+
+    const q = query(collection(db, collectionSummaryName), ...constraints);
     const snapshot = await getDocs(q);
 
     const orders = snapshot.docs.map((doc) => {
@@ -102,15 +139,21 @@ const loadInitialOrders = async (): Promise<OrdersSummaryType[]> => {
     return orders;
 }
 
-const loadMoreOrders = async (): Promise<OrdersSummaryType[]> => {
+const loadMoreOrders = async (status?: OrderStatusFilterEnum | undefined): Promise<OrdersSummaryType[]> => {
+
     if (!lastVisibleOrder) return [];
 
-    const q = query(
-        collection(db, collectionSummaryName),
-        orderBy("createdAt", "desc"),
-        startAfter(lastVisibleOrder),
-        limit(listLimit)
-    );
+    const constraints: QueryConstraint[] = []
+
+    if (status && status !== OrderStatusFilterEnum.ALL) {
+        constraints.push(where("status", "==", status))
+    }
+
+    constraints.push(orderBy("createdAt", "desc"))
+    constraints.push(startAfter(lastVisibleOrder))
+    constraints.push(limit(listLimit))
+
+    const q = query(collection(db, collectionSummaryName), ...constraints);
 
     const snapshot = await getDocs(q);
 
@@ -125,13 +168,21 @@ const loadMoreOrders = async (): Promise<OrdersSummaryType[]> => {
     }));
 };
 
-const searchOrdersByPrefix = async (prefix: string): Promise<OrdersSummaryType[]> => {
+const searchOrdersByPrefix = async (prefix: string, status?: OrderStatusFilterEnum | undefined): Promise<OrdersSummaryType[]> => {
+
+    const constraints: QueryConstraint[] = []
     const usersRef = collection(db, collectionSummaryName);
-    const q = query(
-        usersRef,
-        where("clientName", ">=", prefix),
-        where("clientName", "<=", prefix + "\uf8ff"),
-    );
+
+    if (status && status !== OrderStatusFilterEnum.ALL) {
+        constraints.push(where("status", "==", status))
+    }
+
+    constraints.push(where("clientName", ">=", prefix))
+    constraints.push(where("clientName", "<=", prefix + "\uf8ff"))
+    constraints.push(limit(listLimit))
+
+    const q = query(usersRef, ...constraints);
+
     const querySnapshot = await getDocs(q);
 
     const clients = querySnapshot.docs.map((doc) => {
@@ -153,16 +204,6 @@ const listenOrders = (onUpdate: (orders: OrdersSummaryType[]) => void) => {
 
     return unSub;
 }
-
-// const updateOrder = async (orderId: string) => {
-//     await updateDoc(doc(db, collectionName, orderId), {
-//         email: "newemail@email.com",
-//     });
-// }
-
-// const deleteOrder = async (orderId: string) => {
-//     await deleteDoc(doc(db, collectionName, orderId));
-// }
 
 const pickDocument = async (): Promise<DocumentType> => {
     const result = await DocumentPicker.getDocumentAsync({
@@ -272,6 +313,7 @@ const deleteFilesFromFirebase = async (paths: string[]) => {
 };
 
 export {
+    getUsers,
     pickImage,
     pickDocument,
     getOrderById,
@@ -281,4 +323,5 @@ export {
     createServiceOrder,
     updateServiceOrder,
     searchOrdersByPrefix,
+    deleteFilesFromFirebase,
 }

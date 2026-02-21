@@ -120,7 +120,7 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
                   sellerData.map((salesman, index) =>
                     <SalesCommissionBox
                       key={index}
-                      commissionPercent={10}
+                      commissionPercent={salesman.name === "Otoniel Oliveira" ? 5 : 10}
                       totalSales={salesman.total}
                       salesmanName={salesman.name}
                     />

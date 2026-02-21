@@ -10,6 +10,14 @@ export type AwningModuleType = {
   }
 };
 
+export enum OrderStatusFilterEnum {
+  ALL = "all",
+  CONCLUDED = "concluded", // black
+  CANCELLED = "cancelled", // red
+  IN_PROGRESS = "in_progress", // green
+  WAITING_PAYMENT = "waiting_payment" // yellow
+}
+
 export enum OrderStatusEnum {
   CONCLUDED = "concluded", // black
   CANCELLED = "cancelled", // red

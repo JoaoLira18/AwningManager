@@ -1,21 +1,22 @@
 import { t } from "i18next";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components/native";
 import { TouchableOpacity } from "react-native";
 import { StackScreenProps } from "@react-navigation/stack";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
-import { AwningModuleType, OrderStatusEnum } from "../types";
 import { AwningModule } from "./awningModule";
 import { ClientsPicker } from "./clientsPicker";
 import { StackParamList } from "navigation/types";
 import { useModal } from "global/zustand/useModal";
 import { useToast } from "global/zustand/useToast";
-import { DocumentType, ImageInfoType } from "../repositories/types";
+import { AwningModuleType, OrderStatusEnum } from "../types";
+import { DocumentType, ImageInfoType, SalesmanOrderType, UserType } from "../repositories/types";
 import { Icon, AppText, PickerButton, GoBack } from "@components/index";
 import { ClientSummaryType } from "@screens/clients/repositories/types";
-import { createServiceOrder, pickImage, pickDocument } from "../repositories";
+import { createServiceOrder, pickImage, pickDocument, getUsers } from "../repositories";
+import { SalesmanPicker } from "./salesmanPicker";
 
 type OrdersProps = StackScreenProps<StackParamList, "NewServiceOrder">;
 
@@ -26,10 +27,15 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
 
   const [notes, setNotes] = useState("");
   const [price, setPrice] = useState("");
+  const [salesman, setSalesman] = useState<UserType>();
   const [client, setClient] = useState<ClientSummaryType>();
   const [images, setImages] = useState<ImageInfoType[]>([]);
   const [awnings, setAwnings] = useState<AwningModuleType[]>([]);
   const [documentInfo, setDocumentInfo] = useState<DocumentType>();
+
+  useEffect(() => {
+    getUsers()
+  }, [])
 
   const handleSubmit = () => {
     if (client &&
@@ -42,6 +48,7 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
           notes,
           awnings,
           images: images,
+          salesman: salesman,
           file: documentInfo,
           servicePrice: price,
           status: OrderStatusEnum.IN_PROGRESS,
@@ -136,6 +143,15 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
         <PickerButton
           text={client ? client.name : "select_client"}
           onPress={() => showModal(<ClientsPicker setClient={setClient} />)}
+        />
+
+        <TitleRow>
+          <AppText tKey="salesman" size="lg" weight="bold" />
+          <Icon name="alert-circle" lib="feather" size={14} />
+        </TitleRow>
+        <PickerButton
+          text={salesman ? salesman.name : "current_user"}
+          onPress={() => showModal(<SalesmanPicker setSalesman={setSalesman} />)}
         />
 
         {

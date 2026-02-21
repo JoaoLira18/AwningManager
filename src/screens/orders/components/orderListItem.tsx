@@ -6,10 +6,11 @@ import { AppText } from "@components/appText";
 import { useTheme } from "global/zustand/useTheme";
 import { useModal } from "global/zustand/useModal";
 import { useToast } from "global/zustand/useToast";
-import { updateServiceOrder } from "../repositories";
+import { InputAlert } from "@components/inputAlert";
+import { deleteFilesFromFirebase, getOrderById, updateServiceOrder } from "../repositories";
 import { ChooseOption } from "@components/chooseOption";
-import { OrdersSummaryType } from "../repositories/types";
 import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore";
+import { CreateServiceOrder, OrdersSummaryType } from "../repositories/types";
 
 interface OrderListItem {
     item: OrdersSummaryType,
@@ -24,8 +25,24 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
     const { theme: { colors } } = useTheme()
 
     const [status, setStatus] = useState(item.status)
+    const [modalVisible, setModalVisible] = useState(false)
 
     const date = new Date(Number(item.createdAt.seconds) * 1000).toLocaleDateString()
+    const finishedDate = new Date(Number(item?.finishedAt?.seconds ?? 0) * 1000).toLocaleDateString()
+
+    const updateOrder = (status: OrderStatusEnum, newServicePrice?: string) => {
+        const newOrderItems: Partial<CreateServiceOrder> = { status }
+
+        if (newServicePrice && Number(newServicePrice) > 0) {
+            newOrderItems.servicePrice = newServicePrice;
+        }
+
+        updateServiceOrder(item.id, newOrderItems)
+            .then(() => {
+                setStatus(status)
+            })
+            .catch(() => setToast("error", "status_not_updated"))
+    }
 
     const handleStatusColor = () => {
         switch (status) {
@@ -42,12 +59,33 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
         }
     }
 
-    const updateOrderStatus = (status: OrderStatusEnum) => {
-        updateServiceOrder(item.id, { status })
-            .then(() => {
-                setStatus(status)
-            })
-            .catch(() => setToast("error", "status_not_updated"))
+    const handleDeleteFiles = async () => {
+        try {
+            const orders = await getOrderById(item.id)
+            if (orders.imagesUrl?.paths) {
+                deleteFilesFromFirebase(orders.imagesUrl?.paths)
+            }
+
+            if (orders.file) {
+                deleteFilesFromFirebase([orders.file?.path])
+            }
+
+            setToast('success', "images_and_files_erased")
+        } catch (error) {
+            setToast('error', "could_not_erase_images")
+        }
+    }
+
+    const handleConcludingOrder = () => {
+        return <InputAlert
+            visible={modalVisible}
+            onCancel={() => setModalVisible(false)}
+            onConfirm={(value) => {
+                handleDeleteFiles()
+                updateOrder(OrderStatusEnum.CONCLUDED, value)
+                setModalVisible(false)
+            }}
+        />
     }
 
     return (
@@ -58,8 +96,10 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
                     <ChooseOption
                         selected={status}
                         setItem={(item) => {
-                            status !== OrderStatusEnum.CONCLUDED &&
-                                updateOrderStatus(item as OrderStatusEnum)
+                            if (status === OrderStatusEnum.CONCLUDED) return
+                            item == OrderStatusEnum.CONCLUDED
+                                ? setModalVisible(true)
+                                : updateOrder(item as OrderStatusEnum)
                         }}
                         title={"update_order_status"}
                         items={[
@@ -75,7 +115,16 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
         >
             <OrderInfo>
                 <AppText tKey={"client_value"} values={{ "name": item.clientName }} />
-                <AppText tKey={"order_date"} values={{ "date": date }} color="secondary" size="sm" />
+                {
+                    item.status !== OrderStatusEnum.CONCLUDED
+                        ? <AppText tKey={"order_date"} values={{ "date": date }} color="secondary" size="sm" />
+                        : <AppText
+                            size="sm"
+                            color="secondary"
+                            tKey={"concluded_in"}
+                            values={{ "date": finishedDate }}
+                        />
+                }
                 <Row>
                     <StatusCircle color={handleStatusColor()} />
                     <AppText tKey={status} size="sm" color="secondary" weight="bold" />
@@ -86,6 +135,10 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
                 <ViewButton>
                     <AppText tKey={"view"} color="onSurfaceVariant" size="sm" weight="bold" />
                 </ViewButton>
+            }
+
+            {
+                modalVisible && handleConcludingOrder()
             }
         </OrderRow>
     )

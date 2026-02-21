@@ -14,7 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.awning"
+      "bundleIdentifier": "com.joaolira.awning"
     },
     "android": {
       "adaptiveIcon": {
@@ -30,6 +30,11 @@
     "plugins": [
       "expo-secure-store",
       "expo-localization"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "45ce6390-7972-4e14-b508-80e86120932e"
+      }
+    }
   }
 }

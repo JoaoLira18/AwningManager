@@ -18,7 +18,7 @@ export const ChooseOption = ({ title, items, selected, setItem }: ChooseOptionPr
         <Container>
             <Line />
             <AppText tKey={title} size='xl' weight='bold' style={{ textAlign: "center", paddingVertical: 20 }} />
-            <ScrollView>
+            <ScrollView showsVerticalScrollIndicator={false}>
                 {
                     items.map((item, index) => {
                         const checked = selected === item
@@ -38,9 +38,8 @@ export const ChooseOption = ({ title, items, selected, setItem }: ChooseOptionPr
 }
 
 const Container = styled.View`
-    bottom: 0;
+    flex: 1;
     width: 100%;
-    height: 100%;
 `;
 
 const Line = styled.View`

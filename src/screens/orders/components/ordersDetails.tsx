@@ -1,14 +1,21 @@
+import { t } from "i18next";
 import styled from "styled-components/native";
+import * as MediaLibrary from "expo-media-library"
 import { RouteProp } from "@react-navigation/native";
+import * as FileSystem from "expo-file-system/legacy";
 import ImageViewing from "react-native-image-viewing";
 import React, { memo, useEffect, useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Linking, Alert, View, KeyboardAvoidingView } from "react-native";
 
-import { getOrderById } from "../repositories";
+import { OrderStatusEnum } from "../types";
+import { AwningEnum } from "./awningModule";
 import { StackParamList } from "navigation/types";
 import { OrderType } from "../repositories/types";
+import { calculateSupports } from "services/helper";
+import { useToast } from '../../../global/zustand/useToast';
 import { AppLoad, AppText, GoBack, Icon } from "@components/index";
-import { Linking } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { getOrderById, updateServiceOrder } from "../repositories";
 
 type OrderDetailsRouteProp = RouteProp<StackParamList, "OrderDetails">;
 
@@ -18,6 +25,8 @@ type Props = {
 
 export const OrderDetails = memo(({ route: { params: { id } } }: Props) => {
 
+    const { setToast } = useToast()
+
     const [visible, setVisible] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -25,9 +34,12 @@ export const OrderDetails = memo(({ route: { params: { id } } }: Props) => {
     const [orderDetails, setOrderDetails] = useState<OrderType>()
     const [imageLoad, setImageLoad] = useState<Record<number, boolean>>({});
 
+    const [isEditing, setIsEditing] = useState(false);
+    const [notes, setNotes] = useState(orderDetails?.notes ?? "");
+
     useEffect(() => {
         getOrderById(id)
-            .then((order) => setOrderDetails(order))
+            .then((order) => [setOrderDetails(order), setNotes(order.notes ?? "")])
             .catch((err) => console.log(err))
             .finally(() => setLoading(false))
     }, [])
@@ -51,135 +63,227 @@ export const OrderDetails = memo(({ route: { params: { id } } }: Props) => {
         return formatted
     }
 
+    const updateOrderNotes = () => {
+        setIsEditing(false)
+        updateServiceOrder(orderDetails!?.id, { notes })
+            .then()
+            .catch(() => {
+                setNotes(orderDetails?.notes ?? "")
+                setToast("error", "notes_not_updated")
+            })
+    }
+
+    const downloadImage = async (imageUrl: string) => {
+        try {
+            const { status } = await MediaLibrary.requestPermissionsAsync()
+            if (status !== "granted") return
+
+            const fileUri = `${FileSystem.documentDirectory}/image_${Date.now()}.jpg`
+
+            const downloadResumable = FileSystem.createDownloadResumable(
+                imageUrl,
+                fileUri
+            )
+
+            const result = await downloadResumable.downloadAsync()
+
+            if (!result || !result.uri) {
+                throw new Error("Download failed")
+            }
+
+            await MediaLibrary.saveToLibraryAsync(result.uri)
+            Alert.alert("Success", "Image saved to gallery!") // TODO
+        } catch (err) {
+            console.log("Download error:", err)
+            Alert.alert("Error", "Could not download image.") //TODO
+        }
+    }
+
     return (
         loading
             ? <AppLoad />
-            : <Container>
-                <Header>
-                    <GoBack />
-                    <AppText tKey={"order_details"} weight="bold" size="lg" />
-                </Header>
-                <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-                    <AppText
-                        size="lg"
-                        weight="bold"
-                        tKey={"client_info"}
-                        style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
-                    />
-                    <ClientInfo>
-                        <AppText tKey={orderDetails?.client.name} translate={false} />
-                        <AppText tKey={orderDetails?.client.phone} color="secondary" translate={false} />
-                    </ClientInfo>
+            : <KeyboardAvoidingView style={{ flex: 1 }}>
+                <Container>
+                    <Header>
+                        <GoBack />
+                        <AppText tKey={"order_details"} weight="bold" size="lg" />
+                    </Header>
+                    <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+                        <AppText
+                            size="lg"
+                            weight="bold"
+                            tKey={"client_info"}
+                            style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
+                        />
+                        <ClientInfo>
+                            <AppText tKey={orderDetails?.client.name} />
+                            <AppText tKey={orderDetails?.client.phone} color="secondary" />
+                        </ClientInfo>
 
-                    <AppText
-                        size="lg"
-                        weight="bold"
-                        tKey={"order_details"}
-                        style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
-                    />
-                    <InfoGrid>
-                        <InformationRow text={"date"} value={formatDate(orderDetails?.createdAt.seconds || 0)} />
-                        <InformationRow text={"status"} value={orderDetails?.status as string} />
-                        <InformationRow text={"salesman"} value={orderDetails?.salesman?.name || ""} />
-                    </InfoGrid>
+                        <AppText
+                            size="lg"
+                            weight="bold"
+                            tKey={"order_details"}
+                            style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
+                        />
+                        <InfoGrid>
+                            <InformationRow text={"date"} value={formatDate(orderDetails?.createdAt.seconds || 0)} />
+                            {
+                                orderDetails?.status === OrderStatusEnum.CONCLUDED &&
+                                <InformationRow text={"conclusion_date"} value={formatDate(orderDetails?.finishedAt?.seconds || 0)} />
+                            }
+                            <InformationRow text={"status"} value={orderDetails?.status as string} />
+                            <InformationRow text={"salesman"} value={orderDetails?.salesman?.name || ""} />
+                        </InfoGrid>
 
-                    <InfoGrid>
-                        {
-                            orderDetails?.awnings?.map((item, index) =>
-                                <Wrapper key={index}>
-                                    <AppText
-                                        size="lg"
-                                        weight="bold"
-                                        tKey={"awning_specification"}
-                                        style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
-                                    />
-                                    <InformationWrapper key={item.id}>
-                                        <InformationRow text={"type"} value={item.awningType.firstParam} />
-                                        {
-                                            item.awningType.secondParam &&
-                                            <InformationRow text={"model"} value={item.awningType.secondParam} />
-                                        }
-                                        {
-                                            item.awningType.thirdParam &&
-                                            <InformationRow text={"operation"} value={item.awningType.thirdParam} />
-                                        }
-                                        <InformationRow text={"width"} value={item.width + "(cm)"} />
-                                        <InformationRow text={"height"} value={item.height + "(cm)"} />
-                                    </InformationWrapper>
-                                </Wrapper>
-                            )
-                        }
-                        <InformationRow text={"price"} value={"R$" + orderDetails?.servicePrice || ""} />
-                    </InfoGrid>
+                        <InfoGrid>
+                            {
+                                orderDetails?.awnings?.map((item, index) => {
+                                    const { supports, spacing } = calculateSupports(Number(item.width))
+                                    return <Wrapper key={index}>
+                                        <AppText
+                                            size="lg"
+                                            weight="bold"
+                                            tKey={"awning_specification"}
+                                            style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
+                                        />
+                                        <InformationWrapper key={item.id}>
+                                            <InformationRow text={"type"} value={item.awningType.firstParam} />
+                                            {
+                                                item.awningType.secondParam &&
+                                                <InformationRow text={"model"} value={item.awningType.secondParam} />
+                                            }
+                                            {
+                                                item.awningType.thirdParam &&
+                                                <InformationRow text={"operation"} value={item.awningType.thirdParam} />
+                                            }
+                                            <InformationRow text={"width"} value={item.width + "(cm)"} />
+                                            <InformationRow text={"height"} value={item.height + "(cm)"} />
+                                            {
+                                                item.awningType.firstParam === AwningEnum.POLYCARBONATE &&
+                                                <>
+                                                    <InformationRow text={"num_of_supports"} value={String(supports.min)} />
+                                                    <InformationRow text={"spacing"} value={String(spacing.min + "(cm)")} />
+                                                </>
+                                            }
+                                            {
+                                                item.awningType.firstParam === AwningEnum.CURTAIN &&
+                                                <>
+                                                    <InformationRow
+                                                        text={"curtain_sections"}
+                                                        value={String((Number(item.width) / 130).toFixed(2))}
+                                                    />
+                                                </>
+                                            }
+                                        </InformationWrapper>
+                                    </Wrapper>
+                                }
+                                )
+                            }
+                            <InformationRow text={"price"} value={"R$" + orderDetails?.servicePrice || ""} />
+                        </InfoGrid>
 
-                    <AppText
-                        size="lg"
-                        weight="bold"
-                        tKey={"notes"}
-                        style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
-                    />
-                    {
-                        orderDetails?.notes
-                            ? <AppText
-                                tKey={orderDetails?.notes}
-                                style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 }}
+                        <View style={{ flexDirection: 'row', alignItems: "center", flex: 1, justifyContent: "center", gap: 10, paddingVertical: 15 }}>
+                            <AppText
+                                size="lg"
+                                weight="bold"
+                                tKey={"notes"}
+                                style={{ textAlign: 'center' }}
                             />
-                            : <AppText
+                            <TouchableEdit onPress={() => { setIsEditing(true), setNotes(orderDetails?.notes ?? "") }} hitSlop={20}>
+                                <Icon name="edit" />
+                            </TouchableEdit>
+                        </View>
+                        {
+                            isEditing
+                                ? <>
+                                    <StyledTextArea
+                                        multiline
+                                        value={notes}
+                                        onChangeText={setNotes}
+                                        placeholder={t("enter_additional_notes")}
+                                    />
+                                    <View style={{ flexDirection: 'row', justifyContent: "center", gap: 10 }}>
+                                        <Button onPress={() => {
+                                            setIsEditing(false)
+                                            setNotes(orderDetails?.notes ?? "")
+                                        }}>
+                                            <AppText tKey={"cancel"} size="md" color="onPrimary" weight="bold" />
+                                        </Button>
+                                        <Button onPress={() => updateOrderNotes()}>
+                                            <AppText tKey={"save"} size="md" color="onPrimary" weight="bold" />
+                                        </Button>
+                                    </View>
+                                </>
+                                : notes.length > 0
+                                    ? <AppText
+                                        tKey={notes}
+                                        style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 }}
+                                    />
+                                    : <AppText
+                                        color="secondary"
+                                        tKey={"without_notes"}
+                                        style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, textAlign: "center" }}
+                                    />
+                        }
+                        <AppText
+                            size="lg"
+                            weight="bold"
+                            tKey={"attachments"}
+                            style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
+                        />
+                        {
+                            (!orderDetails?.file?.uri && orderDetails?.imagesUrl?.urls?.length == 0) &&
+                            <AppText
                                 color="outline"
-                                tKey="without_notes"
+                                tKey="without_attachments"
                                 style={{ alignSelf: "center", padding: 10 }}
                             />
-                    }
-                    <AppText
-                        size="lg"
-                        weight="bold"
-                        tKey={"attachments"}
-                        style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 4, flex: 1, textAlign: "center" }}
-                    />
-                    {
-                        (!orderDetails?.file?.uri && orderDetails?.imagesUrl?.length == 0) &&
-                        <AppText
-                            color="outline"
-                            tKey="without_attachments"
-                            style={{ alignSelf: "center", padding: 10 }}
-                        />
-                    }
-                    {
-                        orderDetails?.file?.uri &&
-                        <Document onPress={() => Linking.openURL(orderDetails.file?.uri || "")}>
-                            <Icon name={"file-download"} lib="fontawesome5" size={28} />
-                            <AppText tKey={orderDetails?.file?.name} />
-                        </Document>
-                    }
-                    <ImagesWrapper>
-                        {
-                            orderDetails?.imagesUrl?.map((item, index) => (
-                                <ImageContainer
-                                    key={index}
-                                    disabled={imageLoad[index]}
-                                    onPress={() => {
-                                        setVisible(true)
-                                        setSelectedIndex(index)
-                                    }}
-                                >
-                                    {imageLoad[index] && <AppLoad />}
-                                    <ImageComp
-                                        source={{ uri: item }}
-                                        onLoadStart={() => setImageLoad((prev) => ({ ...prev, [index]: true }))}
-                                        onLoadEnd={() => setImageLoad((prev) => ({ ...prev, [index]: false }))}
-                                    />
-                                </ImageContainer>
-                            ))
                         }
-                    </ImagesWrapper>
-                    <ImageViewing
-                        visible={visible}
-                        imageIndex={selectedIndex}
-                        onRequestClose={() => setVisible(false)}
-                        images={(orderDetails?.imagesUrl ?? []).map((uri) => ({ uri }))}
-                    />
-                </ScrollView >
-            </Container >
+                        {
+                            orderDetails?.file?.uri &&
+                            <Document onPress={() => Linking.openURL(orderDetails.file?.uri || "")}>
+                                <Icon name={"file-download"} lib="fontawesome5" size={28} />
+                                <AppText tKey={orderDetails?.file?.name} />
+                            </Document>
+                        }
+                        <ImagesWrapper>
+                            {
+                                orderDetails?.imagesUrl?.urls?.map((item, index) => (
+                                    <ImageContainer
+                                        key={index}
+                                        disabled={imageLoad[index]}
+                                        onPress={() => {
+                                            setVisible(true)
+                                            setSelectedIndex(index)
+                                        }}
+                                    >
+                                        {
+                                            imageLoad[index]
+                                                ? <AppLoad />
+                                                : <DownloadButton hitSlop={15} onPress={() => downloadImage(item)}>
+                                                    <Icon name="download" />
+                                                </DownloadButton>
+                                        }
+
+                                        <ImageComp
+                                            source={{ uri: item }}
+                                            onLoadStart={() => setImageLoad((prev) => ({ ...prev, [index]: true }))}
+                                            onLoadEnd={() => setImageLoad((prev) => ({ ...prev, [index]: false }))}
+                                        />
+                                    </ImageContainer>
+                                ))
+                            }
+                        </ImagesWrapper>
+                        <ImageViewing
+                            visible={visible}
+                            imageIndex={selectedIndex}
+                            onRequestClose={() => setVisible(false)}
+                            images={(orderDetails?.imagesUrl?.urls ?? []).map((uri) => ({ uri }))}
+                        />
+                    </ScrollView >
+                </Container >
+            </KeyboardAvoidingView>
     );
 });
 
@@ -256,3 +360,35 @@ const Document = styled.TouchableOpacity`
 `;
 
 const Wrapper = styled.View``;
+
+const DownloadButton = styled.TouchableOpacity`
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 5px;
+    position: absolute;
+    border-radius: 4px;
+    background-color: ${({ theme }) => theme.colors.onSurface};
+`;
+
+const TouchableEdit = styled.TouchableOpacity``;
+
+const Button = styled.TouchableOpacity`
+  width: 40%;
+  height: 30px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  background-color: ${({ theme }) => theme.colors.primary};
+`;
+
+const StyledTextArea = styled.TextInput.attrs(({ theme }) => ({
+    placeholderTextColor: theme.colors.secondary,
+}))`
+  padding: 12px;
+  min-height: 100px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  color:${({ theme }) => theme.colors.onSurface};
+  background-color: ${({ theme }) => theme.colors.surface};
+`;

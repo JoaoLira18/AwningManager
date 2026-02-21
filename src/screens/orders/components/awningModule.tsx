@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import styled from "styled-components/native";
 import { AwningModuleType } from "../types";
 
-enum AwningEnum {
+export enum AwningEnum {
     REFORM = "reform",
     CANVAS = "canvas",
     CURTAIN = "curtain",

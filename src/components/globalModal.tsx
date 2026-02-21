@@ -30,12 +30,14 @@ const Overlay = styled.View`
 const ModalContainer = styled.View`
   width: 100%;
   padding: 20px;
+  min-height: 50%;
   border-radius: 16px;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 
 const Touchable = styled.TouchableOpacity`
     width: 100%;
-    height: 50%;
+    min-height: 50%;
+    max-height: 80%;
     justify-content: flex-end;
 `;

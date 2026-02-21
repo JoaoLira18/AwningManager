@@ -2,22 +2,24 @@ import { useEffect, useRef, useState } from "react"
 import { ActivityIndicator, FlatList, RefreshControl } from "react-native"
 
 import { OrderListItem } from "./orderListItem"
+import { OrderStatusFilterEnum } from "../types"
 import { AppLoad, Empty } from "@components/index"
 import { useTheme } from "global/zustand/useTheme"
 import { OrdersSummaryType } from "../repositories/types"
 import { UserRoleEnum, useUserStore } from "global/zustand/useUserStore"
-import { listenOrders, loadInitialOrders, loadMoreOrders, searchOrdersByPrefix } from "../repositories"
+import { loadInitialOrders, loadMoreOrders, searchOrdersByPrefix } from "../repositories"
 
 interface OrdersListType {
     search: string
     showViewButton?: boolean
     showRefreshControl?: boolean
+    selectedStatus: OrderStatusFilterEnum
     onPress: (val: OrdersSummaryType) => void
 }
 
 const listLimit = 20
 
-export const OrdersList = ({ onPress, search, showRefreshControl = true, showViewButton = true }: OrdersListType) => {
+export const OrdersList = ({ onPress, search, showRefreshControl = true, showViewButton = true, selectedStatus }: OrdersListType) => {
 
     const { theme } = useTheme();
     const { user } = useUserStore();
@@ -37,12 +39,12 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
             if (!search.trim()) {
                 getOrders()
             } else {
-                searchOrdersByPrefix(search)
+                searchOrdersByPrefix(search, selectedStatus)
                     .then((orders) => setOrdersList(orders))
                     .catch((err) => console.log("Couldn't find the client, error: " + err))
             }
         }, 400);
-    }, [search]);
+    }, [search, selectedStatus]);
 
     const onRefresh = () => {
         setRefreshing(true);
@@ -54,11 +56,12 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
         setHasMore(true);
 
         try {
-            const data = await loadInitialOrders();
+            const data = await loadInitialOrders(selectedStatus);
             const filteredList = data.filter((item) => item.salesman.name === user.name)
+            const dataValidated = UserRoleEnum.ADMIN ? data : filteredList
             user.role === UserRoleEnum.ADMIN ? setOrdersList(data) : setOrdersList(filteredList)
 
-            if (filteredList.length < listLimit) {
+            if (dataValidated.length < listLimit) {
                 setHasMore(false);
             }
         } catch (error) {
@@ -75,7 +78,7 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
         setLoadingMore(true);
 
         try {
-            const data = await loadMoreOrders();
+            const data = await loadMoreOrders(selectedStatus);
 
             if (data.length === 0) {
                 setHasMore(false);
@@ -100,8 +103,9 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
             showsVerticalScrollIndicator={false}
             data={ordersList}
             keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
                 <OrderListItem
+                    key={index}
                     item={item}
                     onPress={onPress}
                     showViewButton={showViewButton}
