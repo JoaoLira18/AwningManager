@@ -115,6 +115,9 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
   const UploadButton = ({ onPress, uploaded = false, text, uploadedText }: any) => {
     return <UploadTouchable onPress={onPress} wasUploaded={uploaded}>
       <AppText
+        lineBreakMode="tail"
+        style={{textAlign: 'center'}}
+        size={"md"}
         tKey={uploaded ? uploadedText : text}
         color={uploaded ? "green" : "secondary"}
       />

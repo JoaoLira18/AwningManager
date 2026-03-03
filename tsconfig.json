@@ -12,11 +12,13 @@
       ]
     },
     "types": [
-      "react-native"
+      "react-native",
+      "jest"
     ]
   },
   "include": [
     "src",
-    "src/**/*.d.ts"
+    "src/**/*.d.ts",
+    "__tests__"
   ],
 }

@@ -26,6 +26,5 @@ export const formatSellerData = (orders: OrdersSummaryType[]): { id: string, nam
         return { id: salesmanId, name, total };
     });
 
-
     return sellerData;
 };

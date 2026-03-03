@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
 import styled from "styled-components/native";
+import React, { useEffect, useState } from "react";
+import { Dimensions, ScrollView } from "react-native";
 import { StackScreenProps } from "@react-navigation/stack";
 
-import { t } from "i18next";
 import { AppText } from "@components/appText";
 import { AppLoad } from "@components/appLoad";
-import { Dimensions, ScrollView, View } from "react-native";
 import { StackParamList } from "navigation/types";
 import { getOrdersWithTime } from "./repositories";
 import { useTheme } from "global/zustand/useTheme";
@@ -14,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { SalesCommissionBox } from "@components/salesCommissionBox";
 import { formatSellerData } from "services/format/salesmanDataFormat";
 import { OrdersSummaryType } from "@screens/orders/repositories/types";
+import { View } from "react-native";
 
 type DashboardProps = StackScreenProps<StackParamList, "Dashboard">;
 
@@ -103,19 +103,25 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
   }
 
   useEffect(() => {
-    console.log(sellerData)
+    // console.log(sellerData)
     requestOrdersFromSixMonths()
     requestOrdersFromLastMonth()
   }, [])
 
   return (
     <Container>
-      <ScrollView>
+      <ScrollView style={{flex: 1}}>
         <TitleContainer>
           {
             isLoading
               ? <AppLoad />
               : <ContainerContent>
+                {
+                  sellerData.length <= 0 && graphicData.length <= 0 &&
+                  <View style={{ marginTop: 20}}>
+                    <AppText size="sm" color={"secondary"} tKey={"no_graphics_to_show"} />
+                  </View>
+                }
                 {
                   sellerData.map((salesman, index) =>
                     <SalesCommissionBox
@@ -126,56 +132,68 @@ export const Dashboard = ({ navigation }: DashboardProps) => {
                     />
                   )
                 }
-
-                <LegendContainer>
-                  <AppText size="sm" color={"secondary"} tKey={"sales_by_salesman"} />
-                </LegendContainer>
-                <BarChart
-                  data={salesmanData}
-                  width={screenWidth - 20}
-                  height={220}
-                  fromZero={true}
-                  yAxisLabel=""
-                  yAxisSuffix=""
-                  showValuesOnTopOfBars={true}
-                  chartConfig={{
-                    backgroundGradientFrom: theme.colors.background,
-                    backgroundGradientTo: theme.colors.background,
-                    decimalPlaces: 0,
-                    color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
-                    labelColor: () => theme.colors.secondary,
-                    propsForLabels: {
-                      fontSize: 12,
-                    },
-                  }}
-                  style={{
-                    borderRadius: 12,
-                    marginVertical: 8,
-                  }}
-                />
-                <LegendContainer>
-                  <AppText size="sm" color={"secondary"} tKey={"sales_over_time"} />
-                </LegendContainer>
-                <LineChart
-                  data={data}
-                  height={220}
-                  fromZero={true}
-                  width={screenWidth - 20}
-                  yLabelsOffset={2}
-                  chartConfig={{
-                    backgroundGradientFrom: theme.colors.background,
-                    backgroundGradientTo: theme.colors.background,
-                    color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
-                    labelColor: () => theme.colors.secondary,
-                    propsForDots: {
-                      r: "5",
-                      strokeWidth: "2",
-                      stroke: theme.colors.white,
-                    },
-                  }}
-                  bezier
-                  style={{ borderRadius: 12 }}
-                />
+                {
+                  sellerData.length > 0 &&
+                  <>
+                    <LegendContainer>
+                      <AppText size="sm" color={"secondary"} tKey={"sales_by_salesman"} />
+                    </LegendContainer>
+                    <BarChart
+                      data={salesmanData}
+                      width={screenWidth - 20}
+                      height={220}
+                      fromZero={true}
+                      yAxisLabel=""
+                      yAxisSuffix=""
+                      showValuesOnTopOfBars={true}
+                      chartConfig={{
+                        backgroundGradientFrom: theme.colors.background,
+                        backgroundGradientTo: theme.colors.background,
+                        decimalPlaces: 0,
+                        color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
+                        labelColor: () => theme.colors.secondary,
+                        propsForLabels: {
+                          fontSize: 12,
+                        },
+                      }}
+                      style={{
+                        borderRadius: 12,
+                        marginVertical: 8,
+                      }}
+                    />
+                  </>
+                }
+                {
+                  graphicData.length > 0 &&
+                  <>
+                    <LegendContainer>
+                      <AppText size="sm" color={"secondary"} tKey={"sales_over_time"} />
+                    </LegendContainer>
+                    <LineChart
+                      data={data}
+                      height={220}
+                      fromZero={true}
+                      width={screenWidth - 20}
+                      yLabelsOffset={2}
+                      chartConfig={{
+                        backgroundGradientFrom: theme.colors.background,
+                        backgroundGradientTo: theme.colors.background,
+                        color: (opacity = 1) => `rgba(34, 128, 176, ${opacity})`,
+                        labelColor: () => theme.colors.secondary,
+                        propsForLabels: {
+                          fontSize: 12,
+                        },
+                        propsForDots: {
+                          r: "5",
+                          strokeWidth: "2",
+                          stroke: theme.colors.white,
+                        },
+                      }}
+                      bezier
+                      style={{ borderRadius: 12 }}
+                    />
+                  </>
+                }
               </ContainerContent>
           }
         </TitleContainer>

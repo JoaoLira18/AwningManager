@@ -31,7 +31,7 @@ export const SalesCommissionBox = ({ salesmanName, totalSales, commissionPercent
         <Divider />
 
         <Row>
-          <AppText size="sm" color="secondary" tKey="commission_10" />
+          <AppText size="sm" color="secondary" tKey="commission" values={{percentage: commissionPercent}} />
           <CommissionText size="md" weight="bold" translate={false}>R$ {commission.toFixed(2)}</CommissionText>
         </Row>
       </Content>

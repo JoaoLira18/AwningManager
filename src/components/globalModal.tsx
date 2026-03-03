@@ -31,7 +31,8 @@ const ModalContainer = styled.View`
   width: 100%;
   padding: 20px;
   min-height: 50%;
-  border-radius: 16px;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
   background-color: ${({ theme }) => theme.colors.background};
 `;
 

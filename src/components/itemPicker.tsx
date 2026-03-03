@@ -39,7 +39,7 @@ export const ItemPicker = ({ listItems, text, setSelectedItem, selectedItem, lab
 
     const animatedStyle = useAnimatedStyle(() => ({
         height: interpolate(animateHeight.value, [0, 1], [0, listItems.length * 45], Extrapolation.CLAMP),
-        width: (width * 0.52), // TODO see why 0.52
+        width: (width * 0.60),
         backgroundColor: (colors.surface),
     }))
 
@@ -130,10 +130,10 @@ const StatusCircle = styled.View<{ color: string }>`
 const styles = StyleSheet.create({
     touchable: {
         height: 40,
-        padding: 10,
+        padding: 5,
         borderWidth: 1,
         borderRadius: 8,
-        maxWidth: '60%',
+        maxWidth: '70%',
         marginBottom: 10,
         alignItems: 'center',
         flexDirection: 'row',
@@ -142,6 +142,7 @@ const styles = StyleSheet.create({
     wrapper: {
         flexDirection: 'row',
         alignItems: 'center',
+        marginBottom: 2,
     },
     touchableItem: {
         height: 45,
