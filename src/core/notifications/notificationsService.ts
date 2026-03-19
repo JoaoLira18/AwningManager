@@ -8,12 +8,13 @@ import * as Notifications from "expo-notifications"
 import { StorageKeys } from "core/storage/storageKeys"
 import { secureStorageService } from "core/storage/secureStorageService"
 
-// how notifications behave when app is in foreground
 Notifications.setNotificationHandler({
     handleNotification: async () => ({
         shouldShowAlert: true,
         shouldPlaySound: true,
         shouldSetBadge: false,
+        shouldShowBanner: true,
+        shouldShowList: true, 
     }),
 })
 
