@@ -5,10 +5,10 @@
     "baseUrl": "src",
     "paths": {
       "@components/*": [
-        "components/*"
+        "shared/components/*"
       ],
-      "@screens/*": [
-        "screens/*"
+      "@features/*": [
+        "features/*"
       ]
     },
     "types": [

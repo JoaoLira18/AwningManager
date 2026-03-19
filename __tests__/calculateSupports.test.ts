@@ -1,4 +1,4 @@
-import { calculateSupports } from "services/helper";
+import { calculateSupports } from "shared/services/helper";
 
 describe("Calculate number of supports in a polycarbonate awning", () => {
 

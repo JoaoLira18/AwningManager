@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { secureStorageService } from 'services/storage/secureStorageService';
+import { secureStorageService } from 'core/storage/secureStorageService';
 
 jest.mock('expo-secure-store', () => ({
     getItemAsync: jest.fn(),

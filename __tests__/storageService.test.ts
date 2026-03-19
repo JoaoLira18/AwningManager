@@ -1,4 +1,4 @@
-import { storageService } from "services/storage/storageService";
+import { storageService } from "core/storage/storageService";
 
 describe("Storage service tests", () => {
     it("should save a value in the local storage and retrieve it", async () => {
