@@ -1,7 +1,7 @@
 # 🏗️ Awning App
 
 The **Awning App** is a mobile application built with **React Native** and **Expo** to help manage operations of an awning company.  
-It provides tools for handling clients, service orders, and scheduling — all in one streamlined interface.
+It provides tools for handling clients and service orders — all in one streamlined interface.
 
 ---
 
@@ -22,7 +22,6 @@ It provides tools for handling clients, service orders, and scheduling — all i
 - **Framework:** React Native (with Expo)
 - **Language:** TypeScript  
 - **State Management:** Zustand  
-- **Navigation:** React Navigation (Stack + Bottom Tabs)  
 - **Authentication:** Firebase Authentication  
 - **Storage:** Async Storage, Secure Store  
 - **Localization:** i18next + Expo Localization  
@@ -36,31 +35,15 @@ It provides tools for handling clients, service orders, and scheduling — all i
 
 ## 📸 Screenshots
 
-| Dashboard | Client List | Service Orders |
-|------------|--------------|----------------|
-| ![Dashboard](link-to-dashboard-image) | ![Client List](link-to-client-list-image) | ![Service Orders](link-to-service-orders-image) |
-
-| Add Client | Add Order | Schedule |
-|-------------|------------|-----------|
-| ![Add Client](link-to-add-client-image) | ![Add Order](link-to-add-order-image) | ![Schedule](link-to-schedule-image) |
-
-*(Replace the image links above with your actual screenshot URLs)*
-
----
-
-## ⚙️ Main Dependencies
-
-```json
-{
-  "@react-native-async-storage/async-storage": "^2.2.0",
-  "@react-native-firebase/auth": "^23.2.1",
-  "@react-navigation/native": "^7.1.17",
-  "@react-navigation/bottom-tabs": "^7.4.7",
-  "@react-navigation/native-stack": "^7.3.26",
-  "expo": "^54.0.0",
-  "firebase": "^12.2.1",
-  "i18next": "^25.5.2",
-  "react-i18next": "^15.7.3",
-  "styled-components": "^6.1.19",
-  "zustand": "^5.0.8"
-}
+<table>
+  <tr>
+    <td><img src="https://github.com/user-attachments/assets/9c2052b0-175d-4a8b-96d9-25a8ee2c5d5d" width="200"/></td>
+    <td><img src="https://github.com/user-attachments/assets/f2f755f5-cabe-4d8c-83f1-bd97ad8fbd9f" width="200"/></td>
+    <td><img src="https://github.com/user-attachments/assets/a753d4ff-1bdd-4a67-a0c4-203dbcd966cc" width="200"/></td>
+  </tr>
+  <tr>
+    <td><img src="https://github.com/user-attachments/assets/e7b778c6-000c-46ef-a727-3917defef66d" width="200"/></td>
+    <td><img src="https://github.com/user-attachments/assets/9d5df582-2f22-4254-8970-8c2abbc9d999" width="200"/></td>
+    <td></td>
+  </tr>
+</table>
