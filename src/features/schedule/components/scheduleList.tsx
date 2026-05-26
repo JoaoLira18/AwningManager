@@ -16,7 +16,7 @@ export const ScheduleList = memo(({ onPress, search }: ScheduleListProps) => {
     const [refreshing, setRefreshing] = useState(false);
     const [scheduleList, setScheduleList] = useState<any[]>([]);
 
-    const searchTimeout = useRef<NodeJS.Timeout | null>(null);
+    const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         if (searchTimeout.current) clearTimeout(searchTimeout.current);

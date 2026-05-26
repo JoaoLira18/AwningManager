@@ -19,7 +19,7 @@ type StackParamList = {
     NewSchedule: undefined;
     TabNavigator: undefined;
     Configuration: undefined;
-    NewServiceOrder: undefined;
+    NewServiceOrder: { orderId?: string };
     OrderDetails: { id: string };
     ClientDetails: { id: string };
     AddClient: { oldClientInfo?: ClientType };

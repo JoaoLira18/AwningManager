@@ -140,5 +140,12 @@
   "status_not_updated": "O Status não pode ser Atualizado",
   "select_schedule_type": "Selecione o tipo de Agendamento",
   "notes_not_updated": "As notas não puderam ser Atualizadas",
-  "final_service_price": "Digite o preço final do serviço (opcional)"
+  "final_service_price": "Digite o preço final do serviço (opcional)",
+  "edit_order": "Editar Ordem",
+  "edit_service_order": "Editar Ordem de Serviço",
+  "save_changes": "Salvar Alterações",
+  "order_updated": "Ordem atualizada com sucesso",
+  "order_not_updated": "Não foi possível atualizar a ordem",
+  "images_and_files_erased": "Imagens e arquivos apagados",
+  "could_not_erase_images": "Não foi possível apagar imagens"
 }

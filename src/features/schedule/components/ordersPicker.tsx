@@ -24,7 +24,6 @@ export const OrdersPicker = memo(({ setOrder }: ClientsPickerProps) => {
     <Search search={search} placeholder={"search_clients"} setSearch={setSearch} style={{ marginBottom: 20 }} />
     <OrdersList
       search={search}
-      showViewButton={false}
       showRefreshControl={false}
       onPress={(item) => {
         setOrder(item)

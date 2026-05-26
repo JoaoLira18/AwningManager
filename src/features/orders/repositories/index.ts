@@ -110,6 +110,33 @@ const updateServiceOrder = async (
     await batch.commit();
 };
 
+const updateFullServiceOrder = async (
+    id: string,
+    data: Partial<CreateServiceOrder>
+) => {
+    const batch = writeBatch(db);
+
+    const summaryRef = doc(db, collectionSummaryName, id);
+    const fullRef = doc(db, collectionName, id);
+
+    // Update full order doc with all fields
+    batch.update(fullRef, { ...data });
+
+    // Build summary update with only summary-relevant fields
+    const summaryUpdate: Record<string, any> = {};
+
+    if (data.status) summaryUpdate.status = data.status;
+    if (data.servicePrice) summaryUpdate.servicePrice = data.servicePrice;
+    if (data.client) summaryUpdate.clientName = data.client.name;
+    if (data.salesman) summaryUpdate.salesman = data.salesman;
+
+    if (Object.keys(summaryUpdate).length > 0) {
+        batch.update(summaryRef, summaryUpdate);
+    }
+
+    await batch.commit();
+};
+
 const listLimit = 20
 let lastVisibleOrder: QueryDocumentSnapshot | null = null;
 
@@ -324,4 +351,5 @@ export {
     updateServiceOrder,
     searchOrdersByPrefix,
     deleteFilesFromFirebase,
+    updateFullServiceOrder,
 }

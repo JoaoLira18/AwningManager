@@ -11,15 +11,15 @@ import { loadInitialOrders, loadMoreOrders, searchOrdersByPrefix } from "../repo
 
 interface OrdersListType {
     search: string
-    showViewButton?: boolean
     showRefreshControl?: boolean
     selectedStatus?: OrderStatusFilterEnum
     onPress: (val: OrdersSummaryType) => void
+    onEdit?: (orderId: string) => void
 }
 
 const listLimit = 20
 
-export const OrdersList = ({ onPress, search, showRefreshControl = true, showViewButton = true, selectedStatus = OrderStatusFilterEnum.IN_PROGRESS }: OrdersListType) => {
+export const OrdersList = ({ onPress, onEdit, search, showRefreshControl = true, selectedStatus = OrderStatusFilterEnum.IN_PROGRESS }: OrdersListType) => {
 
     const { theme } = useTheme();
     const { user } = useUserStore();
@@ -30,7 +30,7 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
     const [loadingMore, setLoadingMore] = useState(false);
     const [ordersList, setOrdersList] = useState<OrdersSummaryType[] | []>([]);
 
-    const searchTimeout = useRef<NodeJS.Timeout | null>(null);
+    const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         if (searchTimeout.current) clearTimeout(searchTimeout.current);
@@ -108,7 +108,7 @@ export const OrdersList = ({ onPress, search, showRefreshControl = true, showVie
                     key={index}
                     item={item}
                     onPress={onPress}
-                    showViewButton={showViewButton}
+                    onEdit={onEdit}
                 />
             )}
             onEndReached={loadMore}

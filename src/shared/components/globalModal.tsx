@@ -3,12 +3,14 @@ import styled from "styled-components/native";
 import { Modal, TouchableOpacity } from "react-native";
 
 import { useModal } from "shared/global/zustand/useModal";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const GlobalModal = () => {
     const { isVisible, content, hideModal } = useModal();
+    const insets = useSafeAreaInsets()
 
     return (
-        <Modal visible={isVisible} transparent animationType="fade">
+        <Modal visible={isVisible} transparent animationType="fade" style={{ marginBottom: insets.bottom }}>
             <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={hideModal}>
                 <Overlay>
                     <Touchable activeOpacity={1}>

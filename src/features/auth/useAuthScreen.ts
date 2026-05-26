@@ -36,6 +36,11 @@ export const useAuthScreen = () => {
             const user = userCredential.user
             const userInfo = await fetchUserData(user.uid)
 
+            if(!userInfo) {
+                setToast("error", "invalid_user")
+                return
+            }
+
             if (!auth.currentUser?.displayName) {
                 await updateProfile(user, { displayName: userInfo?.name })
             }

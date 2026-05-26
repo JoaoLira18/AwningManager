@@ -3,6 +3,7 @@ import styled from "styled-components/native";
 
 import { OrderStatusEnum } from "../types";
 import { AppText } from "@components/appText";
+import { Icon } from "@components/index";
 import { useTheme } from "shared/global/zustand/useTheme";
 import { useModal } from "shared/global/zustand/useModal";
 import { useToast } from "shared/global/zustand/useToast";
@@ -14,14 +15,14 @@ import { CreateServiceOrder, OrdersSummaryType } from "../repositories/types";
 
 interface OrderListItem {
     item: OrdersSummaryType,
-    showViewButton: boolean,
     onPress: (val: OrdersSummaryType) => void,
+    onEdit?: (orderId: string) => void,
 }
 
-export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListItem) => {
+export const OrderListItem = memo(({ item, onPress, onEdit }: OrderListItem) => {
     const { user } = useUserStore()
     const { setToast } = useToast()
-    const { showModal } = useModal()
+    const { showModal, hideModal } = useModal()
     const { theme: { colors } } = useTheme()
 
     const [status, setStatus] = useState(item.status)
@@ -131,10 +132,10 @@ export const OrderListItem = memo(({ item, onPress, showViewButton }: OrderListI
                 </Row>
             </OrderInfo>
             {
-                showViewButton &&
-                <ViewButton>
-                    <AppText tKey={"view"} color="onSurfaceVariant" size="sm" weight="bold" />
-                </ViewButton>
+                (onEdit && status !== OrderStatusEnum.CONCLUDED) &&
+                <ItemEditButton onPress={() => onEdit(item.id)} hitSlop={15}>
+                    <Icon name="edit" lib="feather" size={18} color="primary" />
+                </ItemEditButton>
             }
 
             {
@@ -159,10 +160,14 @@ const OrderInfo = styled.View`
   flex: 1;
 `;
 
-const ViewButton = styled.View`
-  padding: 6px 12px;
-  border-radius: 8px;
-  background-color: ${({ theme }) => theme.colors.surfaceVariant};
+const ItemEditButton = styled.TouchableOpacity`
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  padding: 8px;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
 `;
 
 const Row = styled.View`

@@ -26,7 +26,7 @@ export const useAppNavigation = () => {
 
         // Orders
         goToOrderDetails: (id: string) => navigation.navigate("OrderDetails", { id }),
-        goToNewServiceOrder: () => navigation.navigate("NewServiceOrder"),
+        goToNewServiceOrder: (orderId?: string) => navigation.navigate("NewServiceOrder", { orderId }),
 
         // Schedules
         goToSchedules: () => navigation.navigate("Schedules"),

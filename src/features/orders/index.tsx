@@ -34,11 +34,12 @@ export const Orders = ({ navigation }: OrdersProps) => {
                 search={search}
                 selectedStatus={selectedStatus.name}
                 onPress={(val: OrdersSummaryType) => navigation.navigate("OrderDetails", { id: val.id })}
+                onEdit={(orderId: string) => navigation.navigate("NewServiceOrder", { orderId })}
             />
             <FluctuantButton
                 iconName={"plus"}
                 text={"new_order"}
-                onPress={() => navigation.navigate("NewServiceOrder")}
+                onPress={() => navigation.navigate("NewServiceOrder", {})}
             />
         </Container>
     );

@@ -24,7 +24,7 @@ export const ClientsList = memo(({ showViewButton = true, showRefreshControl = t
     const [loadingMore, setLoadingMore] = useState(false);
     const [clientsList, setClientsList] = useState<ClientSummaryType[] | []>([]);
 
-    const searchTimeout = useRef<NodeJS.Timeout | null>(null);
+    const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         if (searchTimeout.current) clearTimeout(searchTimeout.current);

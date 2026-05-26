@@ -13,18 +13,22 @@ import { useModal } from "shared/global/zustand/useModal";
 import { useToast } from "shared/global/zustand/useToast";
 import { AwningModuleType, OrderStatusEnum } from "../types";
 import { DocumentType, ImageInfoType, SalesmanOrderType, UserType } from "../repositories/types";
-import { Icon, AppText, PickerButton, GoBack } from "@components/index";
+import { Icon, AppText, PickerButton, GoBack, AppLoad } from "@components/index";
 import { ClientSummaryType } from "@features/clients/repositories/types";
-import { createServiceOrder, pickImage, pickDocument, getUsers } from "../repositories";
+import { createServiceOrder, pickImage, pickDocument, getUsers, getOrderById, updateFullServiceOrder, deleteFilesFromFirebase } from "../repositories";
 import { SalesmanPicker } from "./salesmanPicker";
 
 type OrdersProps = StackScreenProps<StackParamList, "NewServiceOrder">;
 
-export const NewServiceOrder = ({ navigation }: OrdersProps) => {
+export const NewServiceOrder = ({ navigation, route }: OrdersProps) => {
+
+  const orderId = route.params?.orderId;
+  const isEditMode = Boolean(orderId);
 
   const { setToast } = useToast()
   const { showModal } = useModal()
 
+  const [loading, setLoading] = useState(isEditMode);
   const [notes, setNotes] = useState("");
   const [price, setPrice] = useState("");
   const [salesman, setSalesman] = useState<UserType>();
@@ -33,34 +37,136 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
   const [awnings, setAwnings] = useState<AwningModuleType[]>([]);
   const [documentInfo, setDocumentInfo] = useState<DocumentType>();
 
+  // Edit mode: track existing Firebase images/files for display & deletion
+  const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+  const [existingImagePaths, setExistingImagePaths] = useState<string[]>([]);
+  const [removedImageIndices, setRemovedImageIndices] = useState<number[]>([]);
+  const [existingFile, setExistingFile] = useState<{ uri: string; path: string; name: string } | undefined>();
+  const [removedFile, setRemovedFile] = useState(false);
+
   useEffect(() => {
     getUsers()
   }, [])
 
-  const handleSubmit = () => {
+  useEffect(() => {
+    if (isEditMode && orderId) {
+      loadOrderForEdit(orderId);
+    }
+  }, [])
+
+  const loadOrderForEdit = async (id: string) => {
+    try {
+      const order = await getOrderById(id);
+
+      setNotes(order.notes ?? "");
+      setPrice(order.servicePrice ?? "");
+      setAwnings(order.awnings ?? []);
+
+      if (order.client) {
+        setClient({
+          id: order.client.id,
+          name: order.client.name,
+          phone: order.client.phone,
+        } as ClientSummaryType);
+      }
+
+      if (order.salesman) {
+        setSalesman({
+          id: order.salesman.id,
+          name: order.salesman.name,
+          role: "",
+        });
+      }
+
+      // Load existing images from Firebase URLs
+      if (order.imagesUrl?.urls?.length) {
+        setExistingImageUrls(order.imagesUrl.urls);
+        setExistingImagePaths(order.imagesUrl.paths ?? []);
+      }
+
+      // Load existing file
+      if (order.file?.uri) {
+        setExistingFile({
+          uri: order.file.uri,
+          path: order.file.path,
+          name: order.file.name ?? "",
+        });
+      }
+    } catch (error) {
+      console.log("Error loading order for edit:", error);
+      setToast("error", "order_not_updated");
+      navigation.goBack();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async () => {
     if (client &&
       price &&
       awnings.length > 0 &&
       awnings[0].awningType.firstParam !== ""
     ) {
       try {
-        createServiceOrder({
-          notes,
-          awnings,
-          images: images,
-          salesman: salesman,
-          file: documentInfo,
-          servicePrice: price,
-          status: OrderStatusEnum.IN_PROGRESS,
-          client: {
-            id: client.id,
-            name: client.name,
-            phone: client.phone,
-          },
-        })
-        setToast("success", "order_created")
+        if (isEditMode && orderId) {
+          // Handle removed images — delete from Firebase
+          const pathsToDelete: string[] = [];
+          removedImageIndices.forEach((index) => {
+            if (existingImagePaths[index]) {
+              pathsToDelete.push(existingImagePaths[index]);
+            }
+          });
+
+          // Handle removed file
+          if (removedFile && existingFile?.path) {
+            pathsToDelete.push(existingFile.path);
+          }
+
+          if (pathsToDelete.length > 0) {
+            await deleteFilesFromFirebase(pathsToDelete);
+          }
+
+          // Build remaining images
+          const remainingUrls = existingImageUrls.filter((_, i) => !removedImageIndices.includes(i));
+          const remainingPaths = existingImagePaths.filter((_, i) => !removedImageIndices.includes(i));
+
+          await updateFullServiceOrder(orderId, {
+            notes,
+            awnings,
+            servicePrice: price,
+            salesman: salesman ? { id: salesman.id, name: salesman.name } : undefined,
+            client: {
+              id: client.id,
+              name: client.name,
+              phone: client.phone,
+            },
+            imagesUrl: {
+              urls: remainingUrls,
+              paths: remainingPaths,
+            },
+            file: removedFile ? null : existingFile ?? undefined,
+          } as any);
+
+          setToast("success", "order_updated");
+        } else {
+          createServiceOrder({
+            notes,
+            awnings,
+            images: images,
+            salesman: salesman,
+            file: documentInfo,
+            servicePrice: price,
+            status: OrderStatusEnum.IN_PROGRESS,
+            client: {
+              id: client.id,
+              name: client.name,
+              phone: client.phone,
+            },
+          })
+          setToast("success", "order_created")
+        }
       } catch (error) {
-        setToast("error", "order_not_created")
+        setToast("error", isEditMode ? "order_not_updated" : "order_not_created")
       }
       navigation.goBack()
     }
@@ -112,6 +218,10 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
       .then((val) => setDocumentInfo(val))
   }
 
+  const handleRemoveExistingImage = (index: number) => {
+    setRemovedImageIndices((prev) => [...prev, index]);
+  };
+
   const UploadButton = ({ onPress, uploaded = false, text, uploadedText }: any) => {
     return <UploadTouchable onPress={onPress} wasUploaded={uploaded}>
       <AppText
@@ -128,11 +238,19 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
     </UploadTouchable>
   }
 
+  if (loading) {
+    return (
+      <Container>
+        <AppLoad />
+      </Container>
+    );
+  }
+
   return (
     <Container>
       <Header>
         <GoBack />
-        <AppText tKey="new_service_order" size="lg" weight="bold" />
+        <AppText tKey={isEditMode ? "edit_service_order" : "new_service_order"} size="lg" weight="bold" />
       </Header>
       <KeyboardAwareScrollView
         enableOnAndroid
@@ -212,6 +330,29 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
           />
         </UploadContainer>
 
+        {/* Existing Firebase images (edit mode) */}
+        {isEditMode && existingImageUrls.map((url, index) =>
+          !removedImageIndices.includes(index) && (
+            <ContainerFile key={`existing-${index}`}>
+              <RemoveImage onPress={() => handleRemoveExistingImage(index)}>
+                <Icon name={"close"} />
+              </RemoveImage>
+              <UploadedImage source={{ uri: url }} resizeMode="contain" />
+            </ContainerFile>
+          )
+        )}
+
+        {/* Existing file (edit mode) */}
+        {isEditMode && existingFile && !removedFile && (
+          <ExistingFileRow>
+            <AppText tKey={existingFile.name || "upload_document"} size="sm" style={{ flex: 1 }} />
+            <RemoveFileButton onPress={() => setRemovedFile(true)}>
+              <Icon name={"close"} size={16} />
+            </RemoveFileButton>
+          </ExistingFileRow>
+        )}
+
+        {/* Newly picked images (both modes) */}
         {
           images.map((image, index) =>
             <ContainerFile key={image.uri || index}>
@@ -225,7 +366,7 @@ export const NewServiceOrder = ({ navigation }: OrdersProps) => {
       </KeyboardAwareScrollView>
 
       <SubmitButton onPress={handleSubmit}>
-        <AppText tKey="submit_order" color="onPrimary" weight="bold" />
+        <AppText tKey={isEditMode ? "save_changes" : "submit_order"} color="onPrimary" weight="bold" />
       </SubmitButton>
     </Container>
   );
@@ -344,4 +485,23 @@ const TitleRow = styled.View`
   flex-direction: row;
   align-items: center;
   padding-bottom: 8px;
+`;
+
+const ExistingFileRow = styled.View`
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background-color: ${({ theme }) => theme.colors.surface};
+`;
+
+const RemoveFileButton = styled.TouchableOpacity`
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  border-radius: 14px;
+  justify-content: center;
+  background-color: ${({ theme }) => theme.colors.surfaceVariant};
 `;

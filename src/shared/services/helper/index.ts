@@ -15,7 +15,17 @@ export const calculateSupports = (
   maxSpacing: number = 65
 ): AwningCalculation => {
   if (width <= 0) {
-    throw new Error("Width must be greater than 0");
+    return {
+    supports: {
+        min: 0,
+        max: 0,
+    },
+    spacing: {
+        min: 0,
+        max: 0
+    }
+  };
+    // throw new Error("Width must be greater than 0");
   }
 
   const lowerBound = Math.ceil(width / maxSpacing);
